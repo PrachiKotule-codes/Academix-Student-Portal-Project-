@@ -1,13 +1,15 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from .forms import HomeworkForm, QuestionForm
-from .models import Homework, Question
+from .models import Answer, Homework, Question, Submission
 
-
+MAX_UPLOAD_MB = 5
 def _own_homework(request, pk):
     return get_object_or_404(
         Homework.objects.select_related('subject', 'subject__classroom'),
@@ -24,12 +26,15 @@ def teacher_dashboard(request):
 
 @role_required('student')
 def student_dashboard(request):
-    homeworks = (Homework.objects.filter(is_published=True,
-                                         subject__classroom__students=request.user)
-                 .select_related('subject')
-                 .order_by('due_date'))
+    homeworks = list(Homework.objects.filter(is_published=True,
+                                             subject__classroom__students=request.user)
+                     .select_related('subject')
+                     .order_by('due_date'))
+    submissions = {s.homework_id: s for s in
+                   Submission.objects.filter(student=request.user, homework__in=homeworks)}
+    for hw in homeworks:
+        hw.my_submission = submissions.get(hw.id)
     return render(request, 'student/dashboard.html', {'homeworks': homeworks})
-
 
 @role_required('teacher')
 def homework_create(request):
@@ -98,3 +103,71 @@ def homework_toggle_publish(request, pk):
         state = 'published' if homework.is_published else 'moved back to draft'
         messages.success(request, f'Homework {state}.')
     return redirect('homework_detail', pk=pk)
+
+def _student_homework(request, pk):
+    return get_object_or_404(
+        Homework.objects.select_related('subject', 'subject__classroom'),
+        pk=pk, is_published=True, subject__classroom__students=request.user)
+
+
+@role_required('student')
+def homework_attempt(request, pk):
+    homework = _student_homework(request, pk)
+    questions = list(homework.questions.select_related('topic'))
+    submission = Submission.objects.filter(homework=homework, student=request.user).first()
+    locked = submission is not None and submission.status != 'draft'
+
+    saved = {}
+    if submission:
+        saved = {a.question_id: a.text for a in submission.answers.all()}
+    answers = dict(saved)
+
+    if request.method == 'POST':
+        if locked:
+            messages.error(request, 'You have already submitted this homework.')
+            return redirect('homework_attempt', pk=pk)
+
+        answers = {q.id: request.POST.get(f'answer_{q.id}', '').strip() for q in questions}
+        upload = request.FILES.get('file')
+        final = request.POST.get('action') == 'submit'
+        errors = []
+
+        if upload:
+            if not upload.name.lower().endswith('.pdf'):
+                errors.append('Only PDF files are accepted.')
+            elif upload.size > MAX_UPLOAD_MB * 1024 * 1024:
+                errors.append(f'The file must be smaller than {MAX_UPLOAD_MB} MB.')
+        has_file = bool(upload) or bool(submission and submission.file)
+        if final and not any(answers.values()) and not has_file:
+            errors.append('Write at least one answer or upload a PDF before submitting.')
+
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            with transaction.atomic():
+                submission, _ = Submission.objects.get_or_create(
+                    homework=homework, student=request.user)
+                for q in questions:
+                    Answer.objects.update_or_create(
+                        submission=submission, question=q,
+                        defaults={'text': answers[q.id]})
+                if upload:
+                    submission.file = upload
+                if final:
+                    submission.status = 'submitted'
+                    submission.submitted_at = timezone.now()
+                submission.save()
+            if final:
+                messages.success(request, 'Homework submitted.')
+            else:
+                messages.success(request, 'Draft saved.')
+            return redirect('homework_attempt', pk=pk)
+
+    return render(request, 'student/homework_attempt.html', {
+        'homework': homework,
+        'rows': [{'question': q, 'text': answers.get(q.id, '')} for q in questions],
+        'submission': submission,
+        'locked': locked,
+        'is_late': timezone.now() > homework.due_date,
+    })

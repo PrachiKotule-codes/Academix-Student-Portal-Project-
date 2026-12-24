@@ -9,4 +9,5 @@ urlpatterns = [
     path('teacher/homework/<int:pk>/', views.homework_detail, name='homework_detail'),
     path('teacher/homework/<int:pk>/publish/', views.homework_toggle_publish, name='homework_toggle_publish'),
     path('teacher/question/<int:pk>/delete/', views.question_delete, name='question_delete'),
+    path('student/homework/<int:pk>/', views.homework_attempt, name='homework_attempt'),
 ]

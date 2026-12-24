@@ -1,0 +1,8 @@
+<h2>Create homework</h2>
+<a href="{% url 'teacher_dashboard' %}">Back</a>
+{% for message in messages %}<p>{{ message }}</p>{% endfor %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save and add questions</button>
+</form>

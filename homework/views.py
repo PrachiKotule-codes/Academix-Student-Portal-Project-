@@ -1,3 +1,4 @@
+from django.http import FileResponse, Http404
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Max
@@ -171,3 +172,62 @@ def homework_attempt(request, pk):
         'locked': locked,
         'is_late': timezone.now() > homework.due_date,
     })
+
+@role_required('teacher')
+def homework_submissions(request, pk):
+    homework = _own_homework(request, pk)
+    students = homework.subject.classroom.students.order_by('username')
+    submissions = {s.student_id: s for s in homework.submissions.all()}
+    overdue = timezone.now() > homework.due_date
+
+    labels = {
+        'on_time': 'Submitted',
+        'late': 'Submitted late',
+        'draft': 'Missing (draft only)' if overdue else 'Draft saved',
+        'not_started': 'Missing' if overdue else 'Not started',
+    }
+    rows = []
+    counts = {'on_time': 0, 'late': 0, 'draft': 0, 'not_started': 0}
+    for student in students:
+        sub = submissions.get(student.id)
+        if sub and sub.status != 'draft':
+            late = sub.submitted_at and sub.submitted_at > homework.due_date
+            state = 'late' if late else 'on_time'
+        elif sub:
+            state = 'draft'
+        else:
+            state = 'not_started'
+        counts[state] += 1
+        rows.append({'student': student, 'submission': sub,
+                     'state': state, 'label': labels[state]})
+
+    return render(request, 'teacher/homework_submissions.html', {
+        'homework': homework,
+        'rows': rows,
+        'counts': counts,
+        'total': len(rows),
+        'submitted_total': counts['on_time'] + counts['late'],
+        'overdue': overdue,
+    })
+
+
+@role_required('teacher')
+def submission_detail(request, pk):
+    submission = get_object_or_404(
+        Submission.objects.select_related('student', 'homework', 'homework__subject'),
+        pk=pk, homework__subject__teacher=request.user)
+    if submission.status == 'draft':
+        messages.error(request, 'This student has only saved a draft, so it is not available yet.')
+        return redirect('homework_submissions', pk=submission.homework_id)
+    answers = (submission.answers.select_related('question', 'question__topic')
+               .order_by('question__order'))
+    return render(request, 'teacher/submission_detail.html', {
+        'submission': submission, 'homework': submission.homework, 'answers': answers})
+
+
+@role_required('teacher')
+def submission_file(request, pk):
+    submission = get_object_or_404(Submission, pk=pk, homework__subject__teacher=request.user)
+    if not submission.file or submission.status == 'draft':
+        raise Http404
+    return FileResponse(submission.file.open('rb'), content_type='application/pdf')

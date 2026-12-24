@@ -1,6 +1,13 @@
-<h2>Student dashboard</h2>
+<h2>Teacher dashboard</h2>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Logout</button></form>
+<p><a href="{% url 'homework_create' %}">+ Create homework</a></p>
+{% for message in messages %}<p>{{ message }}</p>{% endfor %}
 <ul>
-  {% for hw in homeworks %}<li>{{ hw.title }} - {{ hw.subject }} (due {{ hw.due_date }})</li>
+  {% for hw in homeworks %}
+  <li>
+    <a href="{% url 'homework_detail' hw.pk %}">{{ hw.title }}</a>
+    - {{ hw.subject }} ({{ hw.subject.classroom }})
+    - {% if hw.is_published %}Published{% else %}Draft{% endif %}
+  </li>
   {% empty %}<li>No homework yet</li>{% endfor %}
 </ul>

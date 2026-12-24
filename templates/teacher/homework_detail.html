@@ -3,6 +3,7 @@
    Status: {% if homework.is_published %}Published{% else %}Draft{% endif %} |
    Total marks: {{ total_marks }}</p>
 <a href="{% url 'teacher_dashboard' %}">Back to dashboard</a>
+<a href="{% url 'homework_submissions' homework.pk %}">View submissions</a>
 {% for message in messages %}<p>{{ message }}</p>{% endfor %}
 
 <form method="post" action="{% url 'homework_toggle_publish' homework.pk %}">

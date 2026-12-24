@@ -1,0 +1,27 @@
+<h2>Submissions: {{ homework.title }}</h2>
+<p>{{ homework.subject }} | Due: {{ homework.due_date }}</p>
+<a href="{% url 'homework_detail' homework.pk %}">Back to homework</a>
+{% for message in messages %}<p>{{ message }}</p>{% endfor %}
+
+<p>
+  Class size: {{ total }} |
+  Submitted: {{ submitted_total }} ({{ counts.late }} late) |
+  Draft only: {{ counts.draft }} |
+  Not started: {{ counts.not_started }}
+</p>
+
+<table border="1" cellpadding="6">
+  <tr><th>Student</th><th>Status</th><th>Submitted at</th><th></th></tr>
+  {% for row in rows %}
+  <tr>
+    <td>{{ row.student.username }}</td>
+    <td>{{ row.label }}</td>
+    <td>{{ row.submission.submitted_at|default:"-" }}</td>
+    <td>
+      {% if row.state == 'on_time' or row.state == 'late' %}
+        <a href="{% url 'submission_detail' row.submission.pk %}">View answers</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>

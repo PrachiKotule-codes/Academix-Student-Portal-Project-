@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Login - Academix{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3 class="text-center mb-1">Academix</h3>
+        <p class="text-center text-muted">Sign in to continue</p>
+        <form method="post" class="auth-form">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-primary w-100 mt-3">Login</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

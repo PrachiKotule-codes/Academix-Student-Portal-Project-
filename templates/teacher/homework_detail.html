@@ -1,0 +1,36 @@
+<h2>{{ homework.title }}</h2>
+<p>{{ homework.subject }} | Due: {{ homework.due_date }} |
+   Status: {% if homework.is_published %}Published{% else %}Draft{% endif %} |
+   Total marks: {{ total_marks }}</p>
+<a href="{% url 'teacher_dashboard' %}">Back to dashboard</a>
+{% for message in messages %}<p>{{ message }}</p>{% endfor %}
+
+<form method="post" action="{% url 'homework_toggle_publish' homework.pk %}">
+  {% csrf_token %}
+  <button>{% if homework.is_published %}Unpublish{% else %}Publish{% endif %}</button>
+</form>
+
+<h3>Questions</h3>
+<ol>
+  {% for q in questions %}
+  <li>
+    {{ q.text }} ({{ q.max_marks }} marks, topic: {{ q.topic.name }})
+    {% if not locked %}
+    <form method="post" action="{% url 'question_delete' q.pk %}" style="display:inline">
+      {% csrf_token %}<button>Delete</button>
+    </form>
+    {% endif %}
+  </li>
+  {% empty %}<li>No questions yet</li>{% endfor %}
+</ol>
+
+{% if locked %}
+  <p>Students have submitted, so questions are locked.</p>
+{% else %}
+  <h3>Add a question</h3>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Add question</button>
+  </form>
+{% endif %}

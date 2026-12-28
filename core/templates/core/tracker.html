@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block heading %}Submission Tracker{% endblock %}
+{% block crumb %}Track, evaluate and approve student submissions{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <form method="get" class="grow">
+      <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search student or title..."></span>
+      <select class="form-select" name="status" aria-label="Status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn-ghost" type="submit">Filter</button>
+    </form>
+  </div>
+  <div class="table-wrap"><table class="table-x">
+    <thead><tr><th>Student</th><th>Assessment</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+    <tbody>{% for s in submissions %}<tr>
+      <td>{{ s.student.display_name }}</td>
+      <td><a href="{% url 'assessment_detail' s.assessment.pk %}">{{ s.assessment.title }}</a>
+          <div class="list-sub">{{ s.assessment.subject }}</div></td>
+      <td><span class="badge-soft {% if s.assessment.is_exam %}badge-exam{% endif %}">{{ s.assessment.get_type_display }}</span></td>
+      <td><span class="badge-soft">{{ s.get_status_display }}</span>
+          {% if s.is_late %}<span class="badge-soft badge-bad">Late</span>{% endif %}</td>
+      <td>{{ s.submitted_at|date:'d M, h:i A'|default:'—' }}</td>
+      <td style="text-align:right">{% if s.status != 'draft' %}<a class="btn-ghost btn-sm" href="{% url 'review' s.pk %}">Review</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="empty">No submissions match.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

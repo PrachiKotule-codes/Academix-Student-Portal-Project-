@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block heading %}Students{% endblock %}
+{% block crumb %}Students in your classes{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="/admin/">Admin Panel</a>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <form method="get" class="grow">
+      <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search student..."></span>
+      <button class="btn-ghost" type="submit">Search</button>
+    </form>
+  </div>
+  <div class="table-wrap"><table class="table-x">
+    <thead><tr><th>Name</th><th>Username</th><th>Class</th><th class="num">Submissions</th></tr></thead>
+    <tbody>{% for s in students %}<tr><td>{{ s.display_name }}</td><td>{{ s.username }}</td>
+      <td>{{ s.classroom }}</td><td class="num">{{ s.submissions.count }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">No students found.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <p class="list-sub" style="margin-top:12px">Add or edit students, teachers and classes in the
+  <a href="/admin/">Admin Panel</a>.</p>
+</section>
+{% endblock %}

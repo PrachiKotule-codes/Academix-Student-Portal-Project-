@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block heading %}Dashboard{% endblock %}
+{% block crumb %}Overview of your classes{% endblock %}
+{% block page_actions %}
+  {% if open_doubts %}<a class="btn-ghost" href="{% url 'doubts' %}">{{ open_doubts }} open doubt{{ open_doubts|pluralize }}</a>{% endif %}
+  <a class="btn-ghost" href="{% url 'exam_create' %}">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New Exam</a>
+  <a class="btn-primary-x" href="{% url 'homework_create' %}">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New Homework</a>
+{% endblock %}
+{% block content %}
+<div class="kpi-grid stagger">
+  <div class="kpi-card">
+    <span class="kpi-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2c2.6.2 4.7 1.9 5.4 4.8"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Total Students</div>
+      <div class="kpi-num" data-count="{{ student_count }}">0</div>
+      <div class="kpi-sub"><a href="{% url 'students' %}">View Students</a></div></div>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-icon tint-green"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/><path d="M12.5 8H16"/><path d="M12.5 12H16"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Homework + Exams</div>
+      <div class="kpi-num" data-count="{{ assessment_count }}">0</div>
+      <div class="kpi-sub"><a href="{% url 'homework_list' %}">View Homework</a></div></div>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-icon tint-purple"><svg viewBox="0 0 24 24"><path d="m3 6 2 2 4-4"/><path d="m3 12 2 2 4-4"/><path d="m3 18 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Submissions Received</div>
+      <div class="kpi-num" data-count="{{ submission_count }}">0</div>
+      <div class="kpi-sub"><a href="{% url 'tracker' %}">View Tracker</a></div></div>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-icon tint-amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Waiting for Review</div>
+      <div class="kpi-num" data-count="{{ pending_review }}">0</div>
+      <div class="kpi-sub"><a href="{% url 'tracker' %}">Review Submissions</a></div></div>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <div class="panel-head"><h3 class="section-title">Recent Homework &amp; Exams</h3>
+      <a class="panel-link" href="{% url 'homework_list' %}">View all</a></div>
+    {% if recent %}
+    <div class="table-wrap"><table class="table-x">
+      <thead><tr><th>Title</th><th>Type</th><th>Subject</th><th>Status</th></tr></thead>
+      <tbody>{% for a in recent %}<tr>
+        <td><a href="{% url 'assessment_detail' a.pk %}">{{ a.title }}</a></td>
+        <td><span class="badge-soft {% if a.is_exam %}badge-exam{% endif %}">{{ a.get_type_display }}</span></td>
+        <td>{{ a.subject }}</td>
+        <td><span class="badge-soft {% if a.status == 'published' %}badge-good{% else %}badge-warn{% endif %}">{{ a.get_status_display }}</span></td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">No assessments yet. Create your first homework above.</div>{% endif %}
+  </section>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h3 class="section-title">Class Gaps</h3>
+        <a class="panel-link" href="{% url 'analytics' %}">Class Pulse</a></div>
+      {% for r in weak_topics %}
+      <div class="list-row">
+        <div class="list-main"><div class="list-title">{{ r.topic.name }}</div>
+          <div class="list-sub">{{ r.subject }}</div></div>
+        <span class="badge-soft badge-bad">{{ r.weak_percent }}% weak</span>
+      </div>
+      {% empty %}<div class="empty">No class gaps yet — approve some reviews first.</div>{% endfor %}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3 class="section-title">Common Mistakes</h3></div>
+      {% for mistake, count in mistakes %}
+      <div class="list-row"><div class="list-main list-title">{{ mistake }}</div>
+        <span class="badge-soft">{{ count }}</span></div>
+      {% empty %}<div class="empty">No mistake patterns yet.</div>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

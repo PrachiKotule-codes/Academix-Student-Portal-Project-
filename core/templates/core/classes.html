@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block heading %}Classes &amp; Subjects{% endblock %}
+{% block crumb %}Master data for your school{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="/admin/">Admin Panel</a>{% endblock %}
+{% block content %}
+<div class="grid-3 stagger">
+{% for s in subjects %}<section class="panel mini-card">
+  <h5>{{ s.name }}</h5>
+  <p class="list-sub">Class {{ s.classroom }} · Teacher {{ s.teacher.display_name }}</p>
+  <div style="margin:8px 0">
+    <span class="badge-soft">{{ s.topic_count }} topics</span>
+    <span class="badge-soft">{{ s.assessment_count }} assessments</span>
+  </div>
+  <div>{% for t in s.topics.all %}<span class="chip">{{ t.name }}</span>{% endfor %}</div>
+</section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">
+  No subjects yet. Create classes, subjects and topics in the <a href="/admin/">Admin Panel</a>,
+  or run <code>python manage.py seed_demo</code>.</div></section>{% endfor %}
+</div>
+{% endblock %}

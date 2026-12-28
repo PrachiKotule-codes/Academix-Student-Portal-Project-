@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block heading %}My Revision Tasks{% endblock %}
+{% block crumb %}Tick off tasks as you complete them{% endblock %}
+{% block content %}
+<section class="panel">
+{% for act in activities %}
+<div class="list-row">
+  <div class="list-main">
+    <div class="list-title">{{ act.title }} <span class="badge-soft">{{ act.topic.name }}</span></div>
+    <div class="list-sub">{{ act.description }}</div>
+  </div>
+  <form method="post" action="{% url 'revision_toggle' act.pk %}">{% csrf_token %}
+    <button class="{% if act.pk in done_ids %}btn-primary-x{% else %}btn-ghost{% endif %} btn-sm" type="submit">
+    {% if act.pk in done_ids %}Done{% else %}Mark Done{% endif %}</button></form>
+</div>
+{% empty %}<div class="empty">No revision tasks assigned yet.</div>{% endfor %}
+</section>
+{% endblock %}

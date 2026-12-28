@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block heading %}{{ assessment.title }}{% endblock %}
+{% block crumb %}{{ assessment.get_type_display }} · {{ assessment.subject }}{% endblock %}
+{% block content %}
+<section class="panel" style="margin-bottom:16px">
+  <span class="badge-soft {% if assessment.is_exam %}badge-exam{% endif %}">{{ assessment.get_type_display }}</span>
+  <span class="badge-soft">{{ assessment.get_status_display }}</span>
+  {% if assessment.is_exam %}<span class="badge-soft">Total {{ assessment.total_marks }} marks</span>
+  {% if assessment.duration_minutes %}<span class="badge-soft">{{ assessment.duration_minutes }} min</span>{% endif %}
+  {% else %}<span class="badge-soft badge-good">No marks — review + analysis</span>{% endif %}
+  {% if assessment.due_date %}<span class="badge-soft badge-warn">Due {{ assessment.due_date|date:'d M Y, h:i A' }}</span>{% endif %}
+  {% if assessment.instructions %}<p style="margin:12px 0 0">{{ assessment.instructions }}</p>{% endif %}
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+  {% if user.is_student %}
+    {% if not my_submission or my_submission.status == 'draft' %}
+      <a class="btn-primary-x" href="{% url 'attempt' assessment.pk %}">
+      {% if my_submission %}Continue Draft{% else %}Start{% endif %}</a>
+    {% else %}<span class="badge-soft badge-good">Status: {{ my_submission.get_status_display }}</span>
+      {% if my_submission.status == 'released' %}<a class="btn-ghost" href="{% url 'student_report' %}">See Feedback</a>{% endif %}
+    {% endif %}
+  {% else %}
+    <form method="post" action="{% url 'assessment_toggle' assessment.pk %}">{% csrf_token %}
+      <button class="btn-primary-x" type="submit">
+      {% if assessment.status == 'published' %}Move to Draft{% else %}Publish{% endif %}</button></form>
+    {% if assessment.is_exam %}<a class="btn-ghost" href="{% url 'exam_report' assessment.pk %}">Exam Report</a>{% endif %}
+    <a class="btn-ghost" href="{% url 'tracker' %}">Submission Tracker</a>
+  {% endif %}
+  </div>
+</section>
+<section class="panel" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Questions</h3></div>
+{% for q in questions %}<div class="list-row"><div class="list-main">
+  <strong>Q{{ forloop.counter }}.</strong> {{ q.text }}
+  <span class="badge-soft">{{ q.topic.name }}</span>
+  {% if assessment.is_exam %}<span class="badge-soft badge-exam">{{ q.max_marks }} marks</span>{% endif %}
+  {% if not user.is_student %}<div class="list-sub" style="margin-top:4px">Model answer: {{ q.model_answer }}<br>
+  Expected concepts: {{ q.expected_concepts }}</div>{% endif %}
+</div></div>{% empty %}<div class="empty">No questions yet.</div>{% endfor %}
+</section>
+{% if not user.is_student %}
+<section class="panel"><div class="panel-head"><h3 class="section-title">Submissions</h3><span class="list-sub">{{ submitted }} submitted · {{ pending }} pending</span></div>
+<div class="table-wrap"><table class="table-x"><thead><tr><th>Student</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead>
+<tbody>{% for row in rows %}<tr>
+  <td>{{ row.student.display_name }}</td>
+  <td>{% if row.submission %}<span class="badge-soft">{{ row.submission.get_status_display }}</span>
+      {% if row.submission.is_late %}<span class="badge-soft badge-bad">Late</span>{% endif %}
+      {% else %}<span class="badge-soft badge-warn">Pending</span>{% endif %}</td>
+  <td>{{ row.submission.submitted_at|date:'d M, h:i A'|default:'—' }}</td>
+  <td style="text-align:right">{% if row.submission and row.submission.status != 'draft' %}
+      <a class="btn-ghost btn-sm" href="{% url 'review' row.submission.pk %}">Review</a>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block heading %}{{ plan.title }}{% endblock %}
+{% block crumb %}Revision plan · {{ plan.subject }}{% endblock %}
+{% block page_actions %}
+  {% if not user.is_student and plan.status == 'draft' %}
+  <form method="post">{% csrf_token %}
+    <button class="btn-primary-x" type="submit">Approve &amp; Share with Students</button></form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<section class="panel">
+  <div style="margin-bottom:8px">
+    <span class="badge-soft {% if plan.status == 'approved' %}badge-good{% else %}badge-warn{% endif %}">{{ plan.get_status_display }}</span>
+    <span class="badge-soft">{{ plan.subject }}</span>
+  </div>
+  {% for act in plan.activities.all %}
+  <div class="list-row"><div class="list-main">
+    <div class="list-title">{{ act.title }} <span class="badge-soft">{{ act.topic.name }}</span></div>
+    <div class="list-sub">{{ act.description }}</div>
+  </div></div>
+  {% empty %}<div class="empty">No activities — generate after approving some reviews.</div>{% endfor %}
+  <p class="list-sub" style="margin-top:12px">Follow-up: give a short quiz on these topics after revision
+  to measure improvement and close the loop.</p>
+</section>
+{% endblock %}

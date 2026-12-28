@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block heading %}Exam Report{% endblock %}
+{% block crumb %}{{ assessment.title }} · {{ assessment.subject }}{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Report</button>{% endblock %}
+{% block content %}
+<div class="kpi-grid stagger">
+  <div class="kpi-card"><span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Total Marks</div>
+    <div class="kpi-num">{{ assessment.total_marks }}</div><div class="kpi-sub">For this exam</div></div></div>
+  <div class="kpi-card"><span class="kpi-icon tint-green"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-6"/><path d="M13 17V7"/><path d="M18 17v-9"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Class Average</div>
+    <div class="kpi-num">{{ average }}%</div><div class="kpi-sub">Released results</div></div></div>
+  <div class="kpi-card"><span class="kpi-icon tint-purple"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Highest</div>
+    <div class="kpi-num">{{ highest }}%</div><div class="kpi-sub">Top score</div></div></div>
+  <div class="kpi-card"><span class="kpi-icon tint-amber"><svg viewBox="0 0 24 24"><path d="m3 7 6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg></span>
+    <div class="kpi-body"><div class="kpi-label">Lowest</div>
+    <div class="kpi-num">{{ lowest }}%</div><div class="kpi-sub">Needs support</div></div></div>
+</div>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Rank List</h3></div>
+  <div class="table-wrap"><table class="table-x">
+    <thead><tr><th class="num">Rank</th><th>Student</th><th class="num">Marks</th><th class="num">Percentage</th><th>Grade</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td class="num">{{ r.rank }}</td><td>{{ r.submission.student.display_name }}</td>
+      <td class="num">{{ r.submission.total_final_marks }} / {{ assessment.total_marks }}</td>
+      <td class="num">{{ r.submission.percentage }}%</td><td><span class="badge-soft">{{ r.grade }}</span></td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">No released results yet. Evaluate and approve submissions first.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

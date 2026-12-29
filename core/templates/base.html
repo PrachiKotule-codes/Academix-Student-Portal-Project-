@@ -58,6 +58,9 @@
       <a class="nav-link {% if name == 'doubts' %}active{% endif %}" href="{% url 'doubts' %}">
         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
         <span class="nav-label">Doubt Inbox &amp; FAQ</span></a>
+      <a class="nav-link {% if name == 'help' %}active{% endif %}" href="{% url 'help' %}">
+        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.7"/><path d="M12 17h.01"/></svg>
+        <span class="nav-label">Help &amp; Guide</span></a>
       {% if not user.is_student %}
       <div class="nav-group">Manage</div>
       <a class="nav-link {% if name == 'students' %}active{% endif %}" href="{% url 'students' %}">

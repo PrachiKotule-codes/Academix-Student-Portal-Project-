@@ -28,4 +28,5 @@ urlpatterns = [
     path('doubts/<int:pk>/reply/', views.doubt_reply, name='doubt_reply'),
     path('students/', views.students_page, name='students'),
     path('classes/', views.classes_page, name='classes'),
+    path('help/', views.help_page, name='help'),
 ]

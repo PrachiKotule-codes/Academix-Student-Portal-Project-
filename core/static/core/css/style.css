@@ -351,3 +351,228 @@ input[type=file].form-control{padding:7px 12px;height:auto}
 .bar-fill.gap{background:var(--red)}
 .bar-val{font-size:13px;font-weight:600;color:var(--navy);text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.bar-row{grid-template-columns:105px 1fr 40px}}
+
+/* ============================================================
+   Academix upgrade layer (Rohan — interface & supporting modules)
+   Dark mode · mobile responsive · compact fit-screen density
+   Accessibility · print reports. Light ERP look stays default.
+   Palette stays #0A1931 #1A3D63 #4A7FA7 #B3CFE5 #F6FAFD.
+   ============================================================ */
+:root{color-scheme:light}
+html{scrollbar-gutter:stable}
+body{transition:background .2s ease,color .2s ease}
+
+/* ---- accessibility: skip link + clear keyboard focus ---- */
+.skip-link{
+  position:absolute;left:12px;top:-48px;z-index:100;
+  background:var(--deep);color:#fff;padding:9px 14px;border-radius:8px;
+  font-size:13.5px;font-weight:600;transition:top .15s ease;
+}
+.skip-link:focus{top:12px;color:#fff}
+a:focus-visible,button:focus-visible,input:focus-visible,
+select:focus-visible,textarea:focus-visible,label.icon-btn:focus-visible{
+  outline:2px solid var(--steel);outline-offset:2px;border-radius:6px;
+}
+::placeholder{opacity:1}
+
+/* ---- theme toggle button (sun in dark, moon in light) ---- */
+.theme-toggle .icon-sun{display:none}
+[data-theme="dark"] .theme-toggle .icon-sun{display:block}
+[data-theme="dark"] .theme-toggle .icon-moon{display:none}
+
+/* ---- sidebar backdrop (mobile overlay) ---- */
+.nav-backdrop{display:none}
+@media (max-width:900px){
+  .nav-backdrop{
+    display:block;position:fixed;inset:0;z-index:35;cursor:pointer;
+    background:rgba(10,25,49,.45);opacity:0;pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  #nav-toggle:checked ~ .nav-backdrop{opacity:1;pointer-events:auto}
+  .sidebar{width:min(280px,86vw);flex-basis:min(280px,86vw)}
+}
+
+/* ---- tables: sticky header, row hover, filter empty state ---- */
+.table-wrap{border-radius:8px}
+.table-x thead th{
+  position:sticky;top:0;z-index:2;background:var(--card);
+  box-shadow:inset 0 -1px 0 var(--border);
+}
+.table-x tbody tr:focus-within{background:var(--hover)}
+.filter-empty td{text-align:center;color:var(--faint);padding:18px 10px}
+.empty{
+  border:1px dashed var(--border-strong);border-radius:10px;
+  background:var(--bg);padding:22px 14px;
+}
+td.empty{border:0;background:none}
+
+/* ---- buttons: loading state while a form submits ---- */
+.btn-primary-x.is-loading,.btn-ghost.is-loading{
+  opacity:.75;pointer-events:none;position:relative;
+}
+.btn-primary-x.is-loading::after,.btn-ghost.is-loading::after{
+  content:"";width:14px;height:14px;flex:0 0 14px;border-radius:99px;
+  border:2px solid currentColor;border-top-color:transparent;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+button:disabled{opacity:.6;cursor:not-allowed}
+
+/* ---- compact density: fit dashboard on 1366x768, less scroll ---- */
+@media (max-height:860px) and (min-width:901px){
+  .content{padding:13px 20px 12px}
+  .page-head{margin-bottom:11px}
+  .page-head h1{font-size:22px}
+  .kpi-grid{gap:12px;margin-bottom:12px}
+  .kpi-card{padding:12px 14px}
+  .kpi-num{font-size:24px}
+  .dash-grid,.dash-grid-even,.stack,.grid-3{gap:12px}
+  .card-x,.panel{padding:13px 15px}
+  .list-row{padding:6px 0}
+  .footer-note{margin-top:10px}
+  .sidebar a.nav-link,.sidebar button.nav-link{height:34px}
+  .nav-group{margin:12px 10px 4px}
+}
+
+/* ---- mobile: usable on a phone, touch targets >= 42px ---- */
+@media (max-width:900px){
+  .content{padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  .page-head{align-items:flex-start}
+  .page-actions{width:100%}
+  .page-actions .btn-primary-x,.page-actions .btn-ghost{flex:1;min-height:42px}
+  .toolbar form{width:100%}
+  .search-field{max-width:none;flex:1 1 100%}
+  .toolbar .form-select{flex:1;min-width:0}
+  .toolbar .btn-ghost,.toolbar .btn-primary-x{min-height:42px}
+  .sidebar a.nav-link,.sidebar button.nav-link{height:44px;font-size:15px}
+  .icon-btn{width:42px;height:42px;flex-basis:42px}
+  .btn-primary-x,.btn-ghost{min-height:42px}
+  .btn-sm{min-height:38px}
+  .form-control,.form-select{min-height:44px;font-size:16px}
+  textarea.form-control{font-size:16px;min-height:96px}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .table-x{min-width:580px}
+  .table-x td:first-child,.table-x th:first-child{
+    position:sticky;left:0;z-index:1;background:var(--card);
+    box-shadow:inset -1px 0 0 var(--border);
+  }
+  .table-x thead th:first-child{z-index:3}
+  .table-x tbody tr:hover td:first-child{background:#F7FAFD}
+  .answer-box{height:auto}
+  .bar-row{grid-template-columns:96px 1fr 40px}
+}
+@media (max-width:560px){
+  .topbar{gap:8px;padding:0 10px}
+  .top-search input{padding-left:36px;font-size:16px}
+  .user-box{display:none}
+  .bell-btn{display:none}
+  .kpi-grid,.kpi-grid-5{grid-template-columns:1fr 1fr;gap:10px}
+  .grid-3{grid-template-columns:1fr}
+  .kpi-card{padding:12px;gap:9px}
+  .kpi-icon{width:34px;height:34px;flex-basis:34px}
+  .kpi-num{font-size:22px}
+  .card-x,.panel{padding:14px}
+  .page-head h1{font-size:20px}
+  .login-wrap{padding:14px}
+  .login-card{padding:24px 20px}
+  .footer-note{font-size:11.5px;line-height:1.55}
+}
+@media (max-width:380px){
+  .kpi-grid,.kpi-grid-5{grid-template-columns:1fr}
+}
+
+/* ============================================================
+   Dark mode — deep navy surfaces from the same palette.
+   Applied only when the user picks it (html[data-theme=dark]).
+   ============================================================ */
+[data-theme="dark"]{
+  color-scheme:dark;
+  --navy:#EAF2FB; --deep:#B3CFE5; --steel:#7FB0D6; --mist:#2A4A6B;
+  --bg:#0A1931; --ink:#EDF4FC; --body:#C7D6E8; --muted:#9DB4CC;
+  --faint:#7E97B3; --card:#12263F; --border:#223C5C;
+  --border-strong:#2E4E73; --accent:#7FB0D6; --accent-soft:#1A3D63;
+  --hover:#18314F; --green-soft:#123B28; --purple-soft:#2A2150;
+  --amber-soft:#45300E; --red-soft:#47202A;
+  --shadow:0 1px 2px rgba(0,0,0,.35);
+  --shadow-hover:0 4px 14px rgba(0,0,0,.45);
+}
+[data-theme="dark"] body{background:var(--bg)}
+[data-theme="dark"] .sidebar{background:#0E2138}
+[data-theme="dark"] .topbar{background:#0E2138}
+[data-theme="dark"] .sidebar a.nav-link,
+[data-theme="dark"] .sidebar button.nav-link{color:#C7D6E8}
+[data-theme="dark"] .icon-btn{background:#12263F;color:#C7D6E8}
+[data-theme="dark"] .top-search input{background:#0A1931;color:var(--ink)}
+[data-theme="dark"] .top-search input:focus{background:#12263F}
+[data-theme="dark"] .btn-ghost{background:#12263F;color:var(--deep)}
+[data-theme="dark"] .btn-primary-x{background:#2F6FBA;border-color:#2F6FBA;color:#fff}
+[data-theme="dark"] .btn-primary-x:hover{background:#4A7FA7;border-color:#4A7FA7}
+[data-theme="dark"] .form-control,[data-theme="dark"] .form-select{
+  background:#0A1931;color:var(--ink);
+}
+[data-theme="dark"] .table-x td{border-bottom-color:#1B3350}
+[data-theme="dark"] .table-x tbody tr:hover{background:#162E4A}
+[data-theme="dark"] .table-x tbody tr:hover td:first-child{background:#162E4A}
+[data-theme="dark"] .list-row{border-bottom-color:#1B3350}
+[data-theme="dark"] .border-bottom{border-bottom-color:#1B3350}
+[data-theme="dark"] .chip{background:#18314F;color:var(--deep)}
+[data-theme="dark"] .chip-missing{background:var(--red-soft);border-color:#6B3242;color:#F0A8B8}
+[data-theme="dark"] .badge-exam{background:#1A3D63;color:#B3CFE5}
+[data-theme="dark"] .badge-warn{color:#F2C078}
+[data-theme="dark"] .badge-good{color:#7FD6A4}
+[data-theme="dark"] .badge-bad{color:#F0A8B8}
+[data-theme="dark"] .kpi-icon.tint-navy{background:#1A3D63;color:#B3CFE5}
+[data-theme="dark"] .progress{background:#1A3D63}
+[data-theme="dark"] .bar-track{background:#1A3D63}
+[data-theme="dark"] .heat-none{background:#18314F}
+[data-theme="dark"] .heat-understood{color:#7FD6A4}
+[data-theme="dark"] .heat-partial{color:#F2C078}
+[data-theme="dark"] .heat-not_understood{color:#F0A8B8}
+[data-theme="dark"] .answer-box{background:#0E2138}
+[data-theme="dark"] .answer-box.model{background:#1A3D63;border-color:#2E4E73}
+[data-theme="dark"] .alert-info{border-color:#2E4E73}
+[data-theme="dark"] .alert-success{color:#7FD6A4;border-color:#1E5B3A}
+[data-theme="dark"] .alert-danger,[data-theme="dark"] .alert-error{color:#F0A8B8;border-color:#6B3242}
+[data-theme="dark"] .alert-warning{color:#F2C078;border-color:#6B4E1E}
+[data-theme="dark"] .login-wrap{background:linear-gradient(180deg,#12263F 0%,var(--bg) 55%)}
+[data-theme="dark"] .login-card{background:#12263F}
+[data-theme="dark"] .demo-box{background:#0E2138}
+[data-theme="dark"] .demo-box code{color:#B3CFE5}
+[data-theme="dark"] .content,[data-theme="dark"] .sidebar{scrollbar-color:#2E4E73 transparent}
+[data-theme="dark"] .content::-webkit-scrollbar-thumb,
+[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#2E4E73}
+
+/* ---- print: clean reports on paper / PDF ---- */
+@media print{
+  .toolbar,.top-search,.theme-toggle,.bell-btn,.skip-link,
+  .nav-backdrop,.btn-primary-x,.btn-ghost{display:none!important}
+  .content{padding:0}
+  .panel,.card-x,.kpi-card{box-shadow:none;break-inside:avoid}
+  .table-x th,.table-x td{border-bottom:1px solid #D7DEE8}
+  .table-wrap{overflow:visible}
+  .table-x{min-width:0}
+  a{color:#0A1931}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ---- sortable table headers (click to sort, click again to reverse) ---- */
+.table-x th.sortable{cursor:pointer;user-select:none}
+.table-x th.sortable:hover{color:var(--steel)}
+.table-x th.sortable::after{content:"";margin-left:5px;font-size:9px}
+.table-x th[aria-sort="ascending"]::after{content:"▲";color:var(--steel)}
+.table-x th[aria-sort="descending"]::after{content:"▼";color:var(--steel)}
+
+/* ---- attempt / review / form pages stay comfortable on phones ---- */
+@media (max-width:900px){
+  .answer-box{margin-bottom:12px}
+  .heat{font-size:11px;padding:5px 3px}
+  .chip{font-size:11.5px}
+  input[type="file"].form-control{font-size:14px}
+  .alert{font-size:13.5px}
+}
+@media (max-width:560px){
+  .badge-soft{font-size:11.5px;padding:2px 8px}
+  .list-title{font-size:13.5px}
+  .section-title{font-size:15px}
+  .demo-box{font-size:12px}
+}

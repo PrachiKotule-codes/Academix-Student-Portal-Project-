@@ -488,3 +488,8 @@ def classes_page(request):
         topic_count=Count('topics', distinct=True),
         assessment_count=Count('assessments', distinct=True))
     return render(request, 'core/classes.html', {'subjects': subjects})
+
+
+@login_required
+def help_page(request):
+    return render(request, 'core/help.html')

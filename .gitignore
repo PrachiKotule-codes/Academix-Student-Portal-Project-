@@ -6,3 +6,7 @@ db.sqlite3
 media/
 .env
 staticfiles/
+BUILD_PLAN.md
+DATABASE_GUIDE.md
+GIT_PUSH_PLAN.md
+core/management/commands/seed_demo.py

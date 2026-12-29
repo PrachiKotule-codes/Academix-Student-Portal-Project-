@@ -7,11 +7,11 @@
   <div class="toolbar">
     <form method="get" class="grow">
       <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="form-control" name="q" value="{{ q }}" placeholder="Search student..."></span>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search student..." aria-label="Search students"></span>
       <button class="btn-ghost" type="submit">Search</button>
     </form>
   </div>
-  <div class="table-wrap"><table class="table-x">
+  <div class="table-wrap"><table class="table-x" data-filter-table>
     <thead><tr><th>Name</th><th>Username</th><th>Class</th><th class="num">Submissions</th></tr></thead>
     <tbody>{% for s in students %}<tr><td>{{ s.display_name }}</td><td>{{ s.username }}</td>
       <td>{{ s.classroom }}</td><td class="num">{{ s.submissions.count }}</td></tr>

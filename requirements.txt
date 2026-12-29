@@ -1,4 +1,6 @@
-Django>=5.2,<5.3
-pypdf>=5.0,<7.0
-python-docx>=1.1,<2.0
-psycopg[binary]>=3.2,<4.0
+# Packages needed to run Academix.
+# Install all of them with: pip install -r requirements.txt
+
+Django>=5.2,<5.3        # main web framework
+pypdf>=5.0,<7.0         # to read text from PDF files submitted by students
+python-docx>=1.1,<2.0   # to read Word (.docx) files

@@ -19,7 +19,8 @@
       {% if my_submission.status == 'released' %}<a class="btn-ghost" href="{% url 'student_report' %}">See Feedback</a>{% endif %}
     {% endif %}
   {% else %}
-    <form method="post" action="{% url 'assessment_toggle' assessment.pk %}">{% csrf_token %}
+    <form method="post" action="{% url 'assessment_toggle' assessment.pk %}"
+      data-confirm="{% if assessment.status == 'published' %}Move this back to draft? Students will not see it.{% else %}Publish this for students now?{% endif %}">{% csrf_token %}
       <button class="btn-primary-x" type="submit">
       {% if assessment.status == 'published' %}Move to Draft{% else %}Publish{% endif %}</button></form>
     {% if assessment.is_exam %}<a class="btn-ghost" href="{% url 'exam_report' assessment.pk %}">Exam Report</a>{% endif %}

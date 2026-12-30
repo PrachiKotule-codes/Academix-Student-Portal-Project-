@@ -80,12 +80,16 @@ def _gemini(question, answer_text, is_exam):
     assert isinstance(result['concepts_covered'], list)
     assert isinstance(result['concepts_missing'], list)
     result['confidence'] = max(0.0, min(1.0, float(result.get('confidence', 0.7))))
+    if is_exam and result.get('suggested_marks') is not None:
+        result['suggested_marks'] = max(0.0, min(float(question.max_marks),
+                                                 float(result['suggested_marks'])))
     result['source'] = 'gemini'
     return result
 
 
 def evaluate_answer(question, answer_text, is_exam=False):
     """Return a suggestion dict. Never raises: falls back to keywords."""
+    answer_text = (answer_text or '')[:8000]  # keep AI request small and safe
     if getattr(settings, 'GEMINI_API_KEY', ''):
         for _attempt in range(2):  # retry once on malformed reply
             try:

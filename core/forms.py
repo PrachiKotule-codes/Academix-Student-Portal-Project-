@@ -7,6 +7,18 @@ SELECT = 'form-select'
 
 
 class AssessmentForm(forms.ModelForm):
+    def clean_title(self):
+        title = (self.cleaned_data.get('title') or '').strip()
+        if len(title) < 3:
+            raise forms.ValidationError('Title is too short.')
+        return title
+
+    def clean_duration_minutes(self):
+        minutes = self.cleaned_data.get('duration_minutes')
+        if minutes and not 5 <= minutes <= 300:
+            raise forms.ValidationError('Duration must be between 5 and 300 minutes.')
+        return minutes
+
     class Meta:
         model = Assessment
         fields = ['title', 'subject', 'instructions', 'due_date', 'duration_minutes', 'status']

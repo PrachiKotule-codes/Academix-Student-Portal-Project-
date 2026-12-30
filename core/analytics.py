@@ -34,7 +34,7 @@ def topic_stats(subject):
         rows.append({'topic': topic, 'answers': d['answers'], 'students': n_students,
                      'weak_students': weak, 'weak_percent': pct,
                      'is_class_gap': pct >= CLASS_GAP_PERCENT and d['answers'] >= 2})
-    return sorted(rows, key=lambda r: -r['weak_percent'])
+    return sorted(rows, key=lambda r: (-r['weak_percent'], -r['answers']))
 
 
 def common_mistakes(subject):

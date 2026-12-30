@@ -19,7 +19,11 @@
 </div>
 <section class="panel">
   <div class="panel-head"><h3 class="section-title">Rank List</h3></div>
-  <div class="table-wrap"><table class="table-x">
+  <div class="toolbar">
+    <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="form-control" name="q" placeholder="Search student..." aria-label="Search rank list"></span>
+  </div>
+  <div class="table-wrap"><table class="table-x" data-filter-table>
     <thead><tr><th class="num">Rank</th><th>Student</th><th class="num">Marks</th><th class="num">Percentage</th><th>Grade</th></tr></thead>
     <tbody>{% for r in rows %}<tr><td class="num">{{ r.rank }}</td><td>{{ r.submission.student.display_name }}</td>
       <td class="num">{{ r.submission.total_final_marks }} / {{ assessment.total_marks }}</td>

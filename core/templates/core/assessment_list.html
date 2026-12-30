@@ -9,11 +9,11 @@
   <div class="toolbar">
     <form method="get" class="grow">
       <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="form-control" name="q" value="{{ q }}" placeholder="Search title or subject..."></span>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search title or subject..." aria-label="Search homework and exams"></span>
       <button class="btn-ghost" type="submit">Search</button>
     </form>
   </div>
-  <div class="table-wrap"><table class="table-x">
+  <div class="table-wrap"><table class="table-x" data-filter-table>
     <thead><tr><th>Title</th><th>Subject</th><th>Due Date</th>
     {% if type == 'exam' %}<th class="num">Total Marks</th>{% endif %}<th>Status</th><th></th></tr></thead>
     <tbody>{% for a in assessments %}<tr>

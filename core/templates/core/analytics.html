@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block heading %}Class Pulse{% endblock %}
 {% block crumb %}Learning gaps, common mistakes and heatmap{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Analytics</button>{% endblock %}
 {% block content %}
 <div class="toolbar"><form method="get">
   <select class="form-select" name="subject" aria-label="Subject">

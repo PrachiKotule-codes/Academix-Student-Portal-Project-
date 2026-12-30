@@ -8,8 +8,10 @@
   <strong>Q{{ forloop.counter }}.</strong> {{ q.text }}
   <span class="badge-soft">{{ q.topic.name }}</span>
   {% if assessment.is_exam %}<span class="badge-soft badge-exam">{{ q.max_marks }} marks</span>{% endif %}
-  <textarea class="form-control mt-3" rows="5" name="ans_{{ q.id }}"
-    placeholder="Write your answer here...">{% for id, text in existing.items %}{% if id == q.id %}{{ text }}{% endif %}{% endfor %}</textarea>
+  <textarea class="form-control mt-3" rows="5" name="ans_{{ q.id }}" id="ans_{{ q.id }}"
+    data-word-count placeholder="Write your answer here..."
+    aria-label="Answer for question {{ forloop.counter }}">{% for id, text in existing.items %}{% if id == q.id %}{{ text }}{% endif %}{% endfor %}</textarea>
+  <p class="word-count list-sub" data-word-count-for="ans_{{ q.id }}" style="margin-top:6px">0 words</p>
 </section>
 {% endfor %}
 <section class="panel" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Upload a Typed PDF (Optional, Max 5 MB)</h3></div>

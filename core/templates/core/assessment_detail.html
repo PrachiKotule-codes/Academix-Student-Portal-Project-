@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block heading %}{{ assessment.title }}{% endblock %}
 {% block crumb %}{{ assessment.get_type_display }} · {{ assessment.subject }}{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print</button>{% endblock %}
 {% block content %}
 <section class="panel" style="margin-bottom:16px">
   <span class="badge-soft {% if assessment.is_exam %}badge-exam{% endif %}">{{ assessment.get_type_display }}</span>

@@ -6,6 +6,8 @@ from . import models
 class AcademixUserAdmin(UserAdmin):
     list_display = ('username', 'first_name', 'last_name', 'role', 'classroom')
     list_filter = ('role', 'classroom')
+    search_fields = ('username', 'first_name', 'last_name')
+    ordering = ('role', 'first_name')
     fieldsets = UserAdmin.fieldsets + (('Academix', {'fields': ('role', 'classroom')}),)
 
 for model in (models.ClassRoom, models.Subject, models.Topic, models.Assessment,

@@ -2,6 +2,7 @@
 {% block heading %}{{ plan.title }}{% endblock %}
 {% block crumb %}Revision plan · {{ plan.subject }}{% endblock %}
 {% block page_actions %}
+  <button class="btn-ghost no-print" onclick="window.print()">Print Plan</button>
   {% if not user.is_student and plan.status == 'draft' %}
   <form method="post">{% csrf_token %}
     <button class="btn-primary-x" type="submit">Approve &amp; Share with Students</button></form>

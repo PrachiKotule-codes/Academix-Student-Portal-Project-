@@ -200,3 +200,79 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+/* ============================================================
+   Word count · filter chips · live search for card lists
+   (Rohan — interface module)
+   - textarea[data-word-count] updates the element marked
+     data-word-count-for="<textarea id>" as the student types.
+   - button[data-filter-chip] with data-target="<selector>"
+     and data-filter="<value>" shows only the items inside the
+     target whose data-filter-item contains that value
+     (space-separated values allowed; "all" shows everything).
+   - input[data-search-input] with data-target="<selector>"
+     filters [data-search-item] cards/sections by their text.
+   An element marked data-filter-empty / data-search-empty
+   inside the target is shown when nothing matches.
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+
+  /* ---- live word count under answer boxes ---- */
+  document.querySelectorAll('textarea[data-word-count]').forEach(function (area) {
+    var label = area.id
+      ? document.querySelector('[data-word-count-for="' + area.id + '"]')
+      : null;
+    if (!label) return;
+    function update() {
+      var text = area.value.trim();
+      var words = text ? text.split(/\s+/).length : 0;
+      label.textContent = words + (words === 1 ? ' word' : ' words');
+    }
+    area.addEventListener('input', update);
+    update(); /* count any saved draft already in the box */
+  });
+
+  /* ---- filter chips (doubts, resources) ---- */
+  document.querySelectorAll('button[data-filter-chip]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var target = document.querySelector(chip.getAttribute('data-target') || '');
+      if (!target) return;
+      var filter = chip.getAttribute('data-filter') || 'all';
+      /* only one active chip per target group */
+      document.querySelectorAll('button[data-filter-chip]').forEach(function (other) {
+        if (other.getAttribute('data-target') === chip.getAttribute('data-target')) {
+          other.classList.toggle('is-active', other === chip);
+          other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
+        }
+      });
+      var visible = 0;
+      target.querySelectorAll('[data-filter-item]').forEach(function (item) {
+        var values = (item.getAttribute('data-filter-item') || '').split(/\s+/);
+        var show = filter === 'all' || values.indexOf(filter) !== -1;
+        item.hidden = !show;
+        if (show) visible += 1;
+      });
+      var empty = target.querySelector('[data-filter-empty]');
+      if (empty) empty.hidden = visible !== 0;
+    });
+  });
+
+  /* ---- live search for card / section lists (classes, help) ---- */
+  document.querySelectorAll('input[data-search-input]').forEach(function (input) {
+    var target = document.querySelector(input.getAttribute('data-target') || '');
+    if (!target) return;
+    var items = target.querySelectorAll('[data-search-item]');
+    if (!items.length) return;
+    var empty = target.querySelector('[data-search-empty]');
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase(), visible = 0;
+      items.forEach(function (item) {
+        var show = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
+        item.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (empty) empty.hidden = visible !== 0;
+    });
+  });
+});

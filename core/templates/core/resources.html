@@ -6,8 +6,16 @@
   <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   <input class="form-control" name="q" value="{{ q }}" placeholder="Search by title, subject or topic..."></span>
   <button class="btn-ghost" type="submit">Search</button></form></div>
-<div class="grid-3 stagger">
-{% for r in resources %}<section class="panel mini-card">
+<div class="filter-chips no-print" role="group" aria-label="Filter resources by type">
+  <button type="button" class="filter-chip is-active" data-filter-chip data-target="#resource-grid" data-filter="all" aria-pressed="true">All</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="notes" aria-pressed="false">Notes</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="summary" aria-pressed="false">Summary</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="worksheet" aria-pressed="false">Worksheet</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="practice" aria-pressed="false">Practice Questions</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="link" aria-pressed="false">Link</button>
+</div>
+<div class="grid-3 stagger" id="resource-grid">
+{% for r in resources %}<section class="panel mini-card" data-filter-item="{{ r.type }}">
   <span class="badge-soft">{{ r.get_type_display }}</span>
   <h5 class="mt-2">{{ r.title }}</h5>
   <p class="list-sub">{{ r.subject }}{% if r.topic %} · {{ r.topic.name }}{% endif %}</p>
@@ -15,6 +23,7 @@
   {% if r.link %}<a class="btn-ghost btn-sm" href="{{ r.link }}" target="_blank" rel="noopener">Open Link</a>{% endif %}
   {% if r.file %}<a class="btn-ghost btn-sm" href="{{ r.file.url }}">Download</a>{% endif %}
 </section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">No resources found.</div></section>{% endfor %}
+<section class="panel" style="grid-column:1/-1" data-filter-empty hidden><div class="empty">No resources of this type yet.</div></section>
 </div>
 {% if form %}
 <section class="panel" style="margin-top:16px"><div class="panel-head"><h3 class="section-title">Add Study Material</h3></div>

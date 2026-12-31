@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block heading %}Review — {{ submission.student.display_name }}{% endblock %}
 {% block crumb %}{{ submission.assessment.title }} · {{ submission.get_status_display }}{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Review</button>{% endblock %}
 {% block content %}
 <div class="alert alert-info">AI only <strong>suggests</strong>. Check, edit if needed, then
 <strong>Approve &amp; Release</strong> — students see only your approved version.</div>

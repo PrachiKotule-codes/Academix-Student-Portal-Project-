@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% block heading %}Review — {{ submission.student.display_name }}{% endblock %}
 {% block crumb %}{{ submission.assessment.title }} · {{ submission.get_status_display }}{% endblock %}
-{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Review</button>{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'assessment_submissions' submission.assessment.pk %}">← Back to Submissions</a>
+<button class="btn-ghost no-print" onclick="window.print()">Print Review</button>{% endblock %}
 {% block content %}
 <div class="alert alert-info">AI only <strong>suggests</strong>. Check, edit if needed, then
 <strong>Approve &amp; Release</strong> — students see only your approved version.</div>
@@ -14,9 +15,15 @@
 <form method="post" action="{% url 'evaluate' submission.pk %}" class="mb-3">{% csrf_token %}
   <button class="btn-ghost" type="submit">Re-run AI Review</button></form>
 {% endif %}
+{% if submission.pdf %}
+<section class="panel form-section"><div class="panel-head"><h3 class="section-title">Student Answer File (PDF)</h3>
+<a class="btn-ghost btn-sm" href="{% url 'submission_pdf' submission.pk %}" target="_blank" rel="noopener">Open PDF in New Tab</a></div>
+<iframe class="pdf-frame" src="{% url 'submission_pdf' submission.pk %}" title="Student answer PDF"></iframe>
+<p class="list-sub">This file opens only for the student, the subject teacher and admin.</p></section>
+{% endif %}
 {% if submission.extracted_text %}
 <section class="panel" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Extracted PDF Text</h3></div>
-<p style="margin:0;white-space:pre-wrap">{{ submission.extracted_text|truncatechars:2000 }}</p></section>
+<p style="margin:0;white-space:pre-wrap">{{ submission.extracted_text|truncatechars:4000 }}</p></section>
 {% endif %}
 <form method="post">{% csrf_token %}
 {% for a in answers %}

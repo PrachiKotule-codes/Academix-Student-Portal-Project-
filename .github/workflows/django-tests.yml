@@ -1,8 +1,11 @@
 name: Academix Tests
 
+# Run on main and on pull requests into main, where the full project
+# (backend + frontend together) exists. Feature branches alone hold
+# only one half of the project, so testing them alone would fail.
 on:
   push:
-    branches: [main, prachi-v2, rohan-v2]
+    branches: [main]
   pull_request:
     branches: [main]
 

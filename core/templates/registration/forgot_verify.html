@@ -1,0 +1,31 @@
+{% extends 'registration/forgot_base.html' %}
+{% block title %}Enter OTP{% endblock %}
+{% block card %}
+<h2 class="login-title">Enter OTP</h2>
+<p class="login-sub">Enter the 6-digit OTP for your account. It is valid for 10 minutes.</p>
+{% if notice %}<div class="alert alert-{{ notice_kind }}">{{ notice }}</div>{% endif %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <div class="mb-3"><label class="form-label" for="id_otp">6-digit OTP</label>
+  <input class="form-control otp-input" id="id_otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus placeholder="------"></div>
+  <button class="btn-primary-x login-submit" type="submit">Verify OTP</button>
+</form>
+{% if has_otp %}
+<form method="post" class="forgot-resend">{% csrf_token %}
+  <input type="hidden" name="action" value="resend">
+  <button class="btn-resend" type="submit" id="resend-btn"{% if cooldown %} disabled{% endif %}>Resend OTP</button>
+  <span class="resend-timer" id="resend-timer"{% if not cooldown %} hidden{% endif %}>Resend available in <strong id="resend-seconds">{{ cooldown }}</strong>s</span>
+</form>
+{% endif %}
+<p class="forgot-back"><a href="{% url 'forgot_password' %}">Start again</a> · <a href="{% url 'login' %}">Back to Login</a></p>
+<script>
+(function(){
+  var left={{ cooldown|default:0 }}, btn=document.getElementById('resend-btn'),
+      timer=document.getElementById('resend-timer'), secs=document.getElementById('resend-seconds');
+  if(!btn||left<=0)return;
+  var iv=setInterval(function(){left-=1;
+    if(left<=0){clearInterval(iv);btn.disabled=false;if(timer)timer.hidden=true;}
+    else if(secs){secs.textContent=left;}},1000);
+})();
+</script>
+{% endblock %}

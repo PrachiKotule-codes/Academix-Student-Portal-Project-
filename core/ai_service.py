@@ -103,7 +103,7 @@ def apply_suggestion(answer, suggestion):
     answer.ai_concepts_covered = ', '.join(suggestion.get('concepts_covered', []))
     answer.ai_concepts_missing = ', '.join(suggestion.get('concepts_missing', []))
     answer.ai_mistake_category = suggestion.get('mistake_category', '')[:120]
-    answer.ai_feedback = suggestion.get('feedback', '')
+    answer.ai_feedback = (suggestion.get('feedback') or '')[:1000]
     answer.ai_level = suggestion.get('level', '')
     answer.ai_confidence = suggestion.get('confidence')
     marks = suggestion.get('suggested_marks')

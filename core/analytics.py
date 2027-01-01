@@ -43,7 +43,8 @@ def common_mistakes(subject):
         m = (a.ai_mistake_category or '').strip()
         if m and not m.lower().startswith('none'):
             counter[m] += 1
-    return counter.most_common(8)
+    # Stable order for reports: most common first, then A-Z for equal counts.
+    return sorted(counter.items(), key=lambda item: (-item[1], item[0].lower()))[:8]
 
 
 def heatmap(subject):

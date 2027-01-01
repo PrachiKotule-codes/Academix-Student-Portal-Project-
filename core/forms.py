@@ -63,6 +63,12 @@ QuestionFormSet = inlineformset_factory(Assessment, Question, form=QuestionForm,
 
 
 class ResourceForm(forms.ModelForm):
+    def clean_link(self):
+        link = (self.cleaned_data.get('link') or '').strip()
+        if link and not link.startswith(('http://', 'https://')):
+            raise forms.ValidationError('Link must start with http:// or https://')
+        return link
+
     class Meta:
         model = Resource
         fields = ['title', 'type', 'subject', 'topic', 'description', 'link', 'file']
@@ -75,6 +81,12 @@ class ResourceForm(forms.ModelForm):
 
 
 class DoubtForm(forms.ModelForm):
+    def clean_question(self):
+        question = (self.cleaned_data.get('question') or '').strip()
+        if len(question) < 10:
+            raise forms.ValidationError('Please write your doubt in a little more detail.')
+        return question
+
     class Meta:
         model = Doubt
         fields = ['subject', 'topic', 'title', 'question']

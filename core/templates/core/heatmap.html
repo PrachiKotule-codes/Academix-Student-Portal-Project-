@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block heading %}Student Heatmap{% endblock %}
+{% block crumb %}Class Pulse · student-wise topic understanding{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'analytics' %}{% if subject %}?subject={{ subject.pk }}{% endif %}">← Class Pulse</a>
+{% if subject %}<a class="btn-ghost" href="{% url 'weak_students' %}?subject={{ subject.pk }}">Weak Students</a>{% endif %}{% endblock %}
+{% block content %}
+{% if subject %}
+<div class="pulse-tab-groups" role="tablist" aria-label="Class and subject">
+  {% for classroom, group in subject_groups %}<div class="pulse-tab-group"><span class="pulse-tab-class">Class {{ classroom }}</span>
+  {% for s in group %}<a class="class-tab {% if subject.pk == s.pk %}is-active{% endif %}" href="?subject={{ s.pk }}">{{ s.name }}</a>{% endfor %}</div>{% endfor %}
+</div>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">{{ subject }} — Topic View</h3>
+  <div class="heat-legend"><span class="heat-chip heat-understood">Understood</span><span class="heat-chip heat-partial">Partial</span><span class="heat-chip heat-not_understood">Needs support</span><span class="heat-chip heat-none">No approved answer</span></div></div>
+  <form method="get" class="org-filter"><input type="hidden" name="subject" value="{{ subject.pk }}">
+    <span class="search-field grow"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Search student..."></span>
+    <button class="btn-ghost" type="submit">Filter</button></form>
+  <div class="table-wrap"><table class="table-x erp-table heat-table-compact">
+    <thead><tr><th>Student</th><th>Class</th>{% for t in heatmap_topics %}<th>{{ t.name }}</th>{% endfor %}<th class="num">Weak</th><th class="actions-head">Action</th></tr></thead>
+    <tbody>{% for row in heatmap_rows %}<tr>
+      <td><strong>{{ row.student.display_name }}</strong> <span class="inline-meta">{{ row.student.username }}</span></td>
+      <td>{{ row.classroom }}</td>
+      {% for cell in row.cells %}<td><span class="heat-chip heat-{{ cell.level|default:'none' }}">{% if cell.label == 'OK' %}Understood{% elif cell.label == 'Weak' %}Needs support{% elif cell.label == '-' %}—{% else %}{{ cell.label }}{% endif %}</span></td>{% endfor %}
+      <td class="num">{% if row.weak_count %}<span class="badge-soft badge-bad">{{ row.weak_count }}</span>{% else %}<span class="badge-soft badge-good">0</span>{% endif %}</td>
+      <td class="row-actions"><a class="btn-ghost btn-sm" href="{% url 'student_gap_detail' row.student.pk %}?subject={{ subject.pk }}">View</a><a class="btn-ghost btn-sm" href="{% url 'message_conversation' row.student.pk %}">Message</a></td>
+    </tr>{% empty %}<tr><td colspan="8" class="empty">No students match filters.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="list-sub" style="margin-top:8px">Missing work is shown separately and is never counted as a wrong answer.</p>
+</section>
+{% else %}<section class="panel"><div class="empty">No subject assigned yet.</div></section>{% endif %}
+{% endblock %}

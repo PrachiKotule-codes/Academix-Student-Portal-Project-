@@ -1,50 +1,59 @@
 {% extends 'base.html' %}
-{% block heading %}Doubt Inbox &amp; Smart FAQ{% endblock %}
-{% block crumb %}Ask doubts, get teacher answers, browse FAQ{% endblock %}
+{% block heading %}Doubt Inbox &amp; FAQ{% endblock %}
+{% block crumb %}Organised by class, subject and topic{% endblock %}
 {% block content %}
-<div class="toolbar"><form method="get" class="grow">
-  <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-  <input class="form-control" name="q" value="{{ q }}" placeholder="Search doubts and FAQ..."></span>
-  <button class="btn-ghost" type="submit">Search</button></form></div>
-<div class="filter-chips no-print" role="group" aria-label="Filter doubts">
-  <button type="button" class="filter-chip is-active" data-filter-chip data-target="#doubt-list" data-filter="all" aria-pressed="true">All</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#doubt-list" data-filter="waiting" aria-pressed="false">Waiting</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#doubt-list" data-filter="answered" aria-pressed="false">Answered</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#doubt-list" data-filter="faq" aria-pressed="false">FAQ</button>
+<div class="class-tabs">
+  <a class="class-tab {% if not selected_classroom %}is-active{% endif %}" href="?">All Classes</a>
+  {% for room in classrooms %}<a class="class-tab {% if selected_classroom == room.pk|stringformat:'s' %}is-active{% endif %}" href="?classroom={{ room.pk }}">{{ room.name }}</a>{% endfor %}
 </div>
+<section class="panel form-section">
+  <form method="get" class="org-filter">
+    {% if selected_classroom %}<input type="hidden" name="classroom" value="{{ selected_classroom }}">{% endif %}
+    <span class="search-field grow"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="form-control" name="q" value="{{ q }}" placeholder="Search doubt, answer, subject or topic..."></span>
+    <select class="form-select" name="subject"><option value="">All Subjects</option>
+      {% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
+    <select class="form-select" name="topic"><option value="">All Topics</option>
+      {% for t in topics %}<option value="{{ t.pk }}" {% if selected_topic == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.subject.classroom }} {{ t.subject.name }} · {{ t.name }}</option>{% endfor %}</select>
+    <select class="form-select" name="status"><option value="">All Status</option>
+      <option value="open" {% if status == 'open' %}selected{% endif %}>Open / Waiting</option>
+      <option value="answered" {% if status == 'answered' %}selected{% endif %}>Answered</option>
+      <option value="faq" {% if status == 'faq' %}selected{% endif %}>FAQ only</option></select>
+    <button class="btn-ghost" type="submit">Filter</button>
+  </form>
+</section>
 {% if form %}
-<section class="panel" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Ask a Doubt</h3></div>
-<form method="post">{% csrf_token %}
+<section class="panel form-section"><div class="panel-head"><h3 class="section-title">Ask a Doubt</h3></div>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
   <div class="row g-3">
-    <div class="col-md-4"><label class="form-label">Subject</label>{{ form.subject }}</div>
-    <div class="col-md-4"><label class="form-label">Topic</label>{{ form.topic }}</div>
-    <div class="col-md-4"><label class="form-label">Title</label>{{ form.title }}</div>
-    <div class="col-12"><label class="form-label">Your question</label>{{ form.question }}</div>
+    <div class="col-md-4"><label class="form-label">Class · Subject</label>{{ form.subject }}{{ form.subject.errors }}</div>
+    <div class="col-md-4"><label class="form-label">Topic</label>{{ form.topic }}{{ form.topic.errors }}</div>
+    <div class="col-md-4"><label class="form-label">Title</label>{{ form.title }}{{ form.title.errors }}</div>
+    <div class="col-12"><label class="form-label">Your question</label>{{ form.question }}{{ form.question.errors }}</div>
   </div>
   <button class="btn-primary-x" style="margin-top:14px" type="submit">Post Doubt</button>
 </form></section>
 {% endif %}
-<div id="doubt-list">
-{% for d in doubts %}
-<section class="panel" style="margin-bottom:16px"
-  data-filter-item="{% if d.answer %}answered{% else %}waiting{% endif %}{% if d.is_faq %} faq{% endif %}">
-  <strong>{{ d.title }}</strong>
-  {% if d.is_faq %}<span class="badge-soft badge-good">FAQ</span>{% endif %}
-  <span class="badge-soft">{{ d.subject }}</span>
-  <p style="margin:8px 0 4px">{{ d.question }}</p>
-  <p class="list-sub">Asked by {{ d.student.display_name }} · {{ d.created_at|date:'d M Y' }}</p>
-  {% if d.answer %}<div class="answer-box model" style="margin-top:10px">
-    <div class="box-title">Teacher Answer</div><p>{{ d.answer }}</p></div>
-  {% elif not user.is_student %}
-  <form method="post" action="{% url 'doubt_reply' d.pk %}">{% csrf_token %}
-    <textarea class="form-control" rows="3" name="answer" placeholder="Write your answer..."></textarea>
-    <label class="form-check-label mt-2"><input type="checkbox" name="is_faq" class="form-check-input">
-    Also save as FAQ for all students</label><br>
-    <button class="btn-primary-x" style="margin-top:10px" type="submit">Reply</button>
-  </form>
-  {% else %}<span class="badge-soft badge-warn">Waiting for teacher reply</span>{% endif %}
+{% for key, items in groups %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">{{ key.0 }} · {{ key.1 }} · {{ key.2 }}</h3><span class="badge-soft">{{ items|length }}</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Doubt</th><th>Asked By</th><th>Date</th><th>Status</th><th>Teacher Answer / Reply</th></tr></thead>
+    <tbody>{% for d in items %}<tr>
+      <td style="min-width:240px"><strong>{{ d.title }}</strong>{% if d.is_faq %} <span class="badge-soft badge-good">FAQ</span>{% endif %}
+        <div>{{ d.question }}</div></td>
+      <td>{{ d.student.display_name }}</td>
+      <td>{{ d.created_at|date:'d M Y' }}</td>
+      <td>{% if d.answer %}<span class="badge-soft badge-good">Answered</span>{% else %}<span class="badge-soft badge-warn">Waiting</span>{% endif %}</td>
+      <td style="min-width:280px">{% if d.answer %}{{ d.answer }}
+        {% elif not user.is_student %}
+        <form method="post" action="{% url 'doubt_reply' d.pk %}">{% csrf_token %}
+          <textarea class="form-control" rows="2" name="answer" placeholder="Write your answer..." required></textarea>
+          <label class="form-check-label"><input type="checkbox" name="is_faq" class="form-check-input"> Save as FAQ</label>
+          <button class="btn-ghost btn-sm" type="submit">Reply</button>
+        </form>
+        {% else %}<span class="list-sub">Waiting for teacher reply</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
 </section>
-{% empty %}<section class="panel"><div class="empty">No doubts here yet.</div></section>{% endfor %}
-<section class="panel" data-filter-empty hidden><div class="empty">No doubts in this group yet.</div></section>
-</div>
+{% empty %}<section class="panel"><div class="empty">No doubts match these filters.</div></section>{% endfor %}
 {% endblock %}

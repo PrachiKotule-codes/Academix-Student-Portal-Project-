@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block heading %}Homework Feedback{% endblock %}
+{% block crumb %}{{ submission.assessment.title }} · {{ submission.assessment.subject }} · review + analysis, no marks{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'student_report' %}">← Back to My Feedback</a>
+<button class="btn-ghost no-print" onclick="window.print()">Print</button>{% endblock %}
+{% block content %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">{{ submission.assessment.title }}</h3>
+  <span class="badge-soft badge-good">Teacher approved</span></div>
+  <p class="list-sub">Student: <strong>{{ submission.student.display_name }}</strong> ·
+  Class · Subject: {{ submission.assessment.subject.classroom }} · {{ submission.assessment.subject.name }} ·
+  Teacher: {{ teacher.display_name }}{% if submission.submitted_at %} · Submitted {{ submission.submitted_at|date:'d M Y, h:i A' }}{% endif %}</p>
+  <p>Homework has <strong>no marks</strong>. AI suggested the review, your teacher checked and approved it.</p>
+  {% if submission.pdf %}<p><a class="btn-ghost btn-sm" href="{% url 'submission_pdf' submission.pk %}" target="_blank" rel="noopener">Open my answer PDF</a></p>{% endif %}
+</section>
+
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Topic-wise Understanding</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Topic / Lesson</th><th>Questions</th><th>Strength</th><th>Status</th></tr></thead>
+    <tbody>{% for r in topic_rows %}<tr>
+      <td><strong>{{ r.topic.name }}</strong></td><td>{{ r.answers }}</td>
+      <td style="min-width:180px"><div class="gap-bar gap-bar-steel"><span style="width:{{ r.strength }}%"></span></div><span class="list-sub">{{ r.strength }}% strong</span></td>
+      <td>{% if r.weak %}<span class="badge-soft badge-warn">Revise this topic</span>{% else %}<span class="badge-soft badge-good">Understood</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+
+{% for a in answers %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Q{{ forloop.counter }}. {{ a.question.text }}</h3>
+  <span class="badge-soft {% if a.final_level == 'understood' %}badge-good{% elif a.final_level == 'partial' %}badge-warn{% else %}badge-bad{% endif %}">{{ a.get_final_level_display }}</span></div>
+  <p class="list-sub">Topic: <span class="chip">{{ a.question.topic.name }}</span></p>
+  <h4 class="mini-title">My Answer</h4>
+  <div class="answer-box">{{ a.text|default:'(Answer was in the uploaded PDF)'|linebreaksbr }}</div>
+  <div class="dash-grid-even" style="margin-top:14px">
+    <div><h4 class="mini-title">Concepts Covered</h4>
+      {% for c in a.ai_concepts_covered.split %}{% endfor %}
+      <p>{{ a.ai_concepts_covered|default:'—' }}</p></div>
+    <div><h4 class="mini-title">Concepts Missing</h4>
+      <p>{{ a.ai_concepts_missing|default:'None — well done' }}</p></div>
+  </div>
+  <p><strong>Mistake type:</strong> {{ a.ai_mistake_category|default:'None' }}</p>
+  <h4 class="mini-title">Teacher Feedback</h4>
+  <div class="answer-box">{{ a.final_feedback|linebreaksbr }}</div>
+</section>
+{% endfor %}
+
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Reply to Your Teacher</h3>
+  <a class="btn-ghost btn-sm" href="{% url 'message_conversation' teacher.pk %}">Message Teacher</a></div>
+  {% if user.is_student %}
+  <form method="post" action="{% url 'feedback_response' submission.pk %}" class="feedback-response">{% csrf_token %}
+    <div class="row-actions" style="justify-content:flex-start">
+      <button class="btn-ghost {% if my_response.reaction == 'understood' %}is-selected{% endif %}" name="reaction" value="understood" type="submit">✓ I Understood</button>
+      <button class="btn-ghost {% if my_response.reaction == 'not_understood' %}is-selected{% endif %}" name="reaction" value="not_understood" type="submit">I Did Not Understand</button>
+    </div>
+    <label class="form-label" for="comment">Ask about this feedback</label>
+    <textarea class="form-control" id="comment" name="comment" rows="3" placeholder="Write your question for your teacher...">{{ my_response.comment }}</textarea>
+    <button class="btn-primary-x" type="submit">Send to Teacher</button>
+  </form>
+  {% elif my_response %}<p>Student response: <strong>{{ my_response.get_reaction_display }}</strong>{% if my_response.comment %} — {{ my_response.comment }}{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

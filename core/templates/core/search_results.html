@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block heading %}Search Results{% endblock %}
+{% block crumb %}{% if q %}Results for “{{ q }}”{% else %}Search homework, exams, students and resources{% endif %}{% endblock %}
+{% block content %}
+<section class="panel form-section">
+  <form method="get" class="org-filter">
+    <span class="search-field grow"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Search homework, exams, students, resources..." autofocus></span>
+    <button class="btn-primary-x" type="submit">Search</button>
+  </form>
+</section>
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Homework &amp; Exams</h3><span class="badge-soft">{{ assessments|length }}</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Title</th><th>Type</th><th>Class · Subject</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>{% for a in assessments %}<tr>
+      <td><strong>{{ a.title }}</strong></td>
+      <td><span class="badge-soft {% if a.is_exam %}badge-exam{% endif %}">{{ a.get_type_display }}</span></td>
+      <td>{{ a.subject.classroom }} · {{ a.subject.name }}</td>
+      <td>{{ a.get_status_display }}</td>
+      <td><a class="btn-ghost btn-sm" href="{% url 'assessment_detail' a.pk %}">Open</a></td>
+    </tr>{% empty %}<tr><td colspan="5" class="empty">No homework or exam matches.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% if students %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Students</h3><span class="badge-soft">{{ students|length }}</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Student</th><th>Username</th><th>Class</th><th>Action</th></tr></thead>
+    <tbody>{% for s in students %}<tr>
+      <td><span class="avatar-sm">{{ s.display_name|first|upper }}</span><strong>{{ s.display_name }}</strong></td>
+      <td>{{ s.username }}</td><td>{{ s.classroom }}</td>
+      <td><a class="btn-ghost btn-sm" href="{% url 'student_profile' s.pk %}">View Profile</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Resources</h3><span class="badge-soft">{{ resources|length }}</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Title</th><th>Type</th><th>Class · Subject · Topic</th><th>Action</th></tr></thead>
+    <tbody>{% for r in resources %}<tr>
+      <td><strong>{{ r.title }}</strong><div class="list-sub">{{ r.description|truncatechars:90 }}</div></td>
+      <td><span class="badge-soft">{{ r.get_type_display }}</span></td>
+      <td>{{ r.subject.classroom }} · {{ r.subject.name }}{% if r.topic %} · {{ r.topic.name }}{% endif %}</td>
+      <td class="row-actions">{% if r.link %}<a class="btn-ghost btn-sm" href="{{ r.link }}" target="_blank" rel="noopener">Open Link</a>{% endif %}
+      {% if r.file %}<a class="btn-ghost btn-sm" href="{% url 'resource_file' r.pk %}" target="_blank" rel="noopener">Open File</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4" class="empty">No resource matches.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

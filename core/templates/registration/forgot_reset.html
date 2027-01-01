@@ -1,0 +1,16 @@
+{% extends 'registration/forgot_base.html' %}
+{% block title %}Set New Password{% endblock %}
+{% block card %}
+<h2 class="login-title">Set new password</h2>
+<p class="login-sub">OTP verified for <strong>{{ username }}</strong>. Choose a new password (at least 8 characters).</p>
+<form method="post" novalidate>{% csrf_token %}
+  <div class="mb-3"><label class="form-label" for="id_pw1">New password</label>
+  <div class="password-field"><input class="form-control{% if errors.password1 %} is-invalid{% endif %}" id="id_pw1" name="password1" type="password" autocomplete="new-password" required autofocus><button class="password-eye" type="button" data-target="id_pw1" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  {% if errors.password1 %}<div class="field-error">{{ errors.password1 }}</div>{% endif %}</div>
+  <div class="mb-3"><label class="form-label" for="id_pw2">Confirm new password</label>
+  <div class="password-field"><input class="form-control{% if errors.password2 %} is-invalid{% endif %}" id="id_pw2" name="password2" type="password" autocomplete="new-password" required><button class="password-eye" type="button" data-target="id_pw2" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  {% if errors.password2 %}<div class="field-error">{{ errors.password2 }}</div>{% endif %}</div>
+  <button class="btn-primary-x login-submit" type="submit">Reset Password</button>
+</form>
+<p class="forgot-back"><a href="{% url 'login' %}">Back to Login</a></p>
+{% endblock %}

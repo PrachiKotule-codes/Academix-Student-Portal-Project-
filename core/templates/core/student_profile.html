@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block heading %}Student View{% endblock %}
+{% block crumb %}{{ student.display_name }} · Class {{ student.classroom }}{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'students' %}">← Back to Students</a>
+<a class="btn-ghost" href="{% url 'student_gap_detail' student.pk %}">Gap Analysis</a>
+<a class="btn-primary-x" href="{% url 'message_conversation' student.pk %}">Message Student</a>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Basic Information</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table fit-table">
+    <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
+    <tbody>
+    <tr><th>Name</th><td><strong>{{ student.display_name }}</strong></td><th>User ID</th><td>{{ student.username }}</td></tr>
+    <tr><th>Class</th><td>{{ student.classroom|default:'—' }}</td><th>Phone</th><td>{{ student.phone|default:'Not added' }}</td></tr>
+    <tr><th>Email</th><td>{{ student.email|default:'Not added' }}</td><th>Subjects</th><td>{% for s in subjects %}{{ s.name }} ({{ s.teacher.display_name }}){% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</td></tr>
+    </tbody></table></div>
+</section>
+<div class="kpi-grid stagger" style="margin-top:12px">
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Submissions</div><div class="kpi-num">{{ submission_count }}</div><div class="kpi-sub">{{ released_count }} released</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Feedback Received</div><div class="kpi-num">{{ feedback_count }}</div><div class="kpi-sub">Teacher released</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Exam Average</div><div class="kpi-num">{% if exam_average != None %}{{ exam_average }}%{% else %}—{% endif %}</div><div class="kpi-sub">Released exams only</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Revision Pending</div><div class="kpi-num">{{ revision_pending }}</div><div class="kpi-sub">{{ weak_topics|length }} weak topic(s)</div></div></div>
+</div>
+<div class="dash-grid-even dash-balanced" style="margin-top:12px">
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Topic Strength Report</h3><a class="panel-link" href="{% url 'student_gap_detail' student.pk %}">Full Gap Analysis</a></div>
+  {% for r in topic_rows %}<div class="gap-row"><div class="gap-row-head"><span class="list-title">{{ r.topic.subject.name }} · {{ r.topic.name }}</span><span class="badge-soft {% if r.weak %}badge-warn{% else %}badge-good{% endif %}">{{ r.strength }}% strong</span></div>
+  <div class="gap-bar gap-bar-steel"><span style="width:{{ r.strength }}%"></span></div></div>
+  {% empty %}<div class="empty">No released feedback yet.</div>{% endfor %}
+</section>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Recent Submissions</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Title</th><th>Type</th><th>Subject</th><th>Status</th><th>Marks</th><th>Action</th></tr></thead>
+    <tbody>{% for s in submissions %}<tr>
+      <td><strong>{{ s.assessment.title }}</strong> <span class="inline-meta">{{ s.submitted_at|date:'d M Y' }}</span></td>
+      <td><span class="badge-soft {% if s.assessment.is_exam %}badge-exam{% endif %}">{{ s.assessment.get_type_display }}</span></td>
+      <td>{{ s.assessment.subject.name }}</td><td>{{ s.get_status_display }}</td>
+      <td>{% if s.assessment.is_exam and s.status == 'released' %}{{ s.total_final_marks }}/{{ s.assessment.total_marks }} · {{ s.percentage }}%{% else %}—{% endif %}</td>
+      <td>{% if s.status == 'released' %}<a class="btn-ghost btn-sm" href="{% url 'feedback_detail' s.pk %}">View</a>{% else %}<a class="btn-ghost btn-sm" href="{% url 'review' s.pk %}">Review</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="empty">No submissions yet.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+</div>
+{% endblock %}

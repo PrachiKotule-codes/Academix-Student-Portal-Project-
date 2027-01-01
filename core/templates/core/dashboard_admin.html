@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block heading %}Admin Dashboard{% endblock %}
+{% block crumb %}School setup · classes, subjects, teachers and students{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="/admin/">Manage School</a><a class="btn-primary-x" href="/admin/core/user/add/">+ Add User</a>{% endblock %}
+{% block content %}
+<div class="kpi-grid stagger">
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Classes</div><div class="kpi-num">{{ class_count }}</div><div class="kpi-sub"><a href="/admin/core/classroom/">Manage classes</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Subjects</div><div class="kpi-num">{{ subject_count }}</div><div class="kpi-sub"><a href="/admin/core/subject/">Manage subjects</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Teachers</div><div class="kpi-num">{{ teacher_count }}</div><div class="kpi-sub"><a href="/admin/core/user/?role__exact=teacher">Manage teachers</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Students</div><div class="kpi-num">{{ student_count }}</div><div class="kpi-sub"><a href="/admin/core/user/?role__exact=student">Manage students</a></div></div></div>
+</div>
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Quick Manage</h3><span class="list-sub">Opens school setup forms</span></div>
+  <div class="quick-actions">
+    <a class="btn-ghost" href="/admin/core/classroom/add/">+ Add Class</a>
+    <a class="btn-ghost" href="/admin/core/subject/add/">+ Add Subject</a>
+    <a class="btn-ghost" href="/admin/core/topic/add/">+ Add Topic</a>
+    <a class="btn-ghost" href="/admin/core/user/add/">+ Add Teacher / Student</a>
+    <a class="btn-ghost" href="{% url 'classes' %}">Classes &amp; Subjects</a>
+    <a class="btn-ghost" href="{% url 'students' %}">View Students</a>
+  </div>
+</section>
+<div class="dash-grid-even dash-balanced">
+  <div class="stack">
+  <section class="panel"><div class="panel-head"><h3 class="section-title">Classes</h3><a class="panel-link" href="/admin/core/classroom/">Manage</a></div>
+    <div class="table-wrap"><table class="table-x erp-table fit-table">
+    <colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup>
+    <thead><tr><th>Class</th><th class="num">Subjects</th><th class="num">Students</th></tr></thead>
+    <tbody>{% for c in classes %}<tr><td><strong>Class {{ c.name }}</strong></td><td class="num">{{ c.subject_total }}</td><td class="num">{{ c.student_total }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No classes created yet.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="panel"><div class="panel-head"><h3 class="section-title">Subjects &amp; Teachers</h3><a class="panel-link" href="/admin/core/subject/">Manage</a></div>
+    <div class="table-wrap"><table class="table-x erp-table fit-table">
+    <colgroup><col style="width:42%"><col style="width:36%"><col style="width:22%"></colgroup>
+    <thead><tr><th>Subject</th><th>Teacher</th><th class="num">Topics</th></tr></thead>
+    <tbody>{% for s in subjects %}<tr><td title="{{ s.name }}"><strong>{{ s.name }}</strong> <span class="inline-meta">{{ s.classroom }}</span></td><td>{{ s.teacher.display_name }}</td><td class="num">{{ s.topics.count }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No subjects created yet.</td></tr>{% endfor %}</tbody></table></div></section>
+  </div>
+  <div class="stack">
+  <section class="panel"><div class="panel-head"><h3 class="section-title">Teachers</h3><a class="panel-link" href="/admin/core/user/add/">Add teacher</a></div>
+    <div class="table-wrap"><table class="table-x erp-table fit-table">
+    <colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>
+    <thead><tr><th>Name</th><th>Username</th><th>Phone</th></tr></thead>
+    <tbody>{% for u in teachers %}<tr><td><strong>{{ u.display_name }}</strong></td><td>{{ u.username }}</td><td>{{ u.phone|default:'—' }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No teachers yet.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="panel"><div class="panel-head"><h3 class="section-title">Recent Accounts</h3><a class="panel-link" href="/admin/core/user/">All users</a></div>
+  <div class="table-wrap"><table class="table-x erp-table fit-table">
+  <colgroup><col style="width:28%"><col style="width:22%"><col style="width:16%"><col style="width:16%"><col style="width:18%"></colgroup>
+  <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Class</th><th>Phone</th></tr></thead>
+  <tbody>{% for u in recent_users %}<tr><td><strong>{{ u.display_name }}</strong></td><td>{{ u.username }}</td><td><span class="badge-soft">{{ u.get_role_display }}</span></td><td>{{ u.classroom|default:'—' }}</td><td>{{ u.phone|default:'—' }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+  </div>
+</div>
+{% endblock %}

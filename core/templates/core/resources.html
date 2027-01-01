@@ -1,43 +1,51 @@
 {% extends 'base.html' %}
 {% block heading %}Resources Library{% endblock %}
-{% block crumb %}Notes, summaries and study material{% endblock %}
+{% block crumb %}Notes · Subject → Lesson{% endblock %}
 {% block content %}
-<div class="toolbar"><form method="get" class="grow">
-  <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-  <input class="form-control" name="q" value="{{ q }}" placeholder="Search by title, subject or topic..."></span>
-  <button class="btn-ghost" type="submit">Search</button></form></div>
-<div class="filter-chips no-print" role="group" aria-label="Filter resources by type">
-  <button type="button" class="filter-chip is-active" data-filter-chip data-target="#resource-grid" data-filter="all" aria-pressed="true">All</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="notes" aria-pressed="false">Notes</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="summary" aria-pressed="false">Summary</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="worksheet" aria-pressed="false">Worksheet</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="practice" aria-pressed="false">Practice Questions</button>
-  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="link" aria-pressed="false">Link</button>
+<div class="class-tabs" role="tablist" aria-label="Class">
+  <a class="class-tab {% if not selected_classroom %}is-active{% endif %}" href="?">All Classes</a>
+  {% for room in classrooms %}<a class="class-tab {% if selected_classroom == room.pk|stringformat:'s' %}is-active{% endif %}" href="?classroom={{ room.pk }}">{{ room.name }}</a>{% endfor %}
 </div>
-<div class="grid-3 stagger" id="resource-grid">
-{% for r in resources %}<section class="panel mini-card" data-filter-item="{{ r.type }}">
-  <span class="badge-soft">{{ r.get_type_display }}</span>
-  <h5 class="mt-2">{{ r.title }}</h5>
-  <p class="list-sub">{{ r.subject }}{% if r.topic %} · {{ r.topic.name }}{% endif %}</p>
-  <p>{{ r.description }}</p>
-  {% if r.link %}<a class="btn-ghost btn-sm" href="{{ r.link }}" target="_blank" rel="noopener">Open Link</a>{% endif %}
-  {% if r.file %}<a class="btn-ghost btn-sm" href="{{ r.file.url }}">Download</a>{% endif %}
-</section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">No resources found.</div></section>{% endfor %}
-<section class="panel" style="grid-column:1/-1" data-filter-empty hidden><div class="empty">No resources of this type yet.</div></section>
-</div>
+{% if recent_resources %}<div class="recent-strip"><span class="recent-label">Recent</span>{% for r in recent_resources %}<span class="recent-item"><strong>{{ r.title }}</strong><span class="inline-meta">{{ r.subject.classroom }} · {{ r.subject.name }}</span>{% if r.link %}<a href="{{ r.link }}" target="_blank" rel="noopener">Open</a>{% elif r.file %}<a href="{% url 'resource_file' r.pk %}" target="_blank" rel="noopener">Open</a>{% endif %}</span>{% endfor %}</div>{% endif %}
+<section class="panel"><form method="get" class="org-filter" style="margin-bottom:0">
+  {% if selected_classroom %}<input type="hidden" name="classroom" value="{{ selected_classroom }}">{% endif %}
+  <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="form-control" name="q" value="{{ q }}" placeholder="Search title, subject or lesson..." aria-label="Search resources"></span>
+  <select class="form-select" name="subject" aria-label="Subject"><option value="">All Subjects</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
+  <select class="form-select" name="topic" aria-label="Lesson"><option value="">All Lessons</option>{% for t in topics %}<option value="{{ t.pk }}" {% if selected_topic == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.subject.classroom }} {{ t.subject.name }} · {{ t.name }}</option>{% endfor %}</select>
+  <select class="form-select" name="type" aria-label="Type"><option value="">All Types</option>{% for value, label in resource_types %}<option value="{{ value }}" {% if type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button class="btn-ghost" type="submit">Filter</button>
+</form></section>
+<div style="height:12px"></div>
+{% for block in grouped %}
+<section class="panel subject-block">
+  <div class="subject-head"><span class="subject-name">{{ block.subject.name }}</span><span class="subject-meta">{{ block.subject.classroom }} · {{ block.count }} notes</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Title</th><th>Type</th><th>Description</th><th>Added By</th><th style="text-align:right">Actions</th></tr></thead>
+    <tbody>{% for lesson in block.lessons %}
+      <tr class="lesson-head"><td colspan="5"><span class="lesson-no">{{ lesson.number }}</span>{{ lesson.name }} <span class="inline-meta">· {{ lesson.rows|length }}</span></td></tr>
+      {% for r in lesson.rows %}<tr>
+        <td title="{{ r.title }}"><strong>{{ r.title }}</strong></td>
+        <td><span class="badge-soft">{{ r.get_type_display }}</span></td>
+        <td title="{{ r.description }}">{{ r.description|default:'—' }}</td>
+        <td>{{ r.created_by.display_name }}</td>
+        <td class="row-actions">{% if r.link %}<a class="btn-ghost btn-sm" href="{{ r.link }}" target="_blank" rel="noopener">Open Link</a>{% endif %}{% if r.file %}<a class="btn-ghost btn-sm" href="{% url 'resource_file' r.pk %}" target="_blank" rel="noopener">Open File</a>{% endif %}{% if not r.link and not r.file %}<span class="inline-meta">Read description</span>{% endif %}</td>
+      </tr>{% endfor %}{% endfor %}</tbody></table></div>
+</section>
+{% empty %}<section class="panel"><div class="empty">No resources for this class / subject / lesson yet.</div></section>{% endfor %}
 {% if form %}
-<section class="panel" style="margin-top:16px"><div class="panel-head"><h3 class="section-title">Add Study Material</h3></div>
+<section class="panel form-section"><div class="panel-head"><h3 class="section-title">Add Study Material</h3></div>
+{% if form.errors %}<div class="alert alert-danger">Resource was not added. Fix the highlighted fields: {{ form.non_field_errors }}</div>{% endif %}
 <form method="post" enctype="multipart/form-data">{% csrf_token %}
   <div class="row g-3">
-    <div class="col-md-6"><label class="form-label">Title</label>{{ form.title }}</div>
-    <div class="col-md-3"><label class="form-label">Type</label>{{ form.type }}</div>
-    <div class="col-md-3"><label class="form-label">Subject</label>{{ form.subject }}</div>
-    <div class="col-md-4"><label class="form-label">Topic</label>{{ form.topic }}</div>
-    <div class="col-md-4"><label class="form-label">Link</label>{{ form.link }}</div>
-    <div class="col-md-4"><label class="form-label">File</label>{{ form.file }}</div>
-    <div class="col-12"><label class="form-label">Description</label>{{ form.description }}</div>
+    <div class="col-md-6"><label class="form-label">Title *</label>{{ form.title }}{{ form.title.errors }}</div>
+    <div class="col-md-3"><label class="form-label">Type</label>{{ form.type }}{{ form.type.errors }}</div>
+    <div class="col-md-3"><label class="form-label">Class · Subject *</label>{{ form.subject }}{{ form.subject.errors }}</div>
+    <div class="col-md-4"><label class="form-label">Lesson</label>{{ form.topic }}{{ form.topic.errors }}</div>
+    <div class="col-md-4"><label class="form-label">Link (optional)</label>{{ form.link }}{{ form.link.errors }}</div>
+    <div class="col-md-4"><label class="form-label">File (optional)</label>{{ form.file }}{{ form.file.errors }}</div>
+    <div class="col-12"><label class="form-label">Description</label>{{ form.description }}{{ form.description.errors }}</div>
   </div>
-  <button class="btn-primary-x" style="margin-top:14px" type="submit">Add Resource</button>
+  <div class="form-actions"><button class="btn-primary-x" type="submit">Add Resource</button><span class="inline-meta">Link and file are optional.</span></div>
 </form></section>
 {% endif %}
 {% endblock %}

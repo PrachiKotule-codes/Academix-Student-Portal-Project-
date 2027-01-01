@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block heading %}{{ other.display_name }}{% endblock %}
+{% block crumb %}{{ other.get_role_display }} · {{ label }}{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'messages_inbox' %}">← Back to Messages</a>{% endblock %}
+{% block content %}
+<section class="panel chat-panel">
+  <div class="chat-thread" id="chat-thread">
+  {% for m in thread %}
+    <div class="chat-msg {% if m.sender_id == user.id %}is-mine{% endif %}">
+      <div class="chat-bubble">{{ m.body|linebreaksbr }}</div>
+      <div class="chat-meta">{{ m.sender.display_name }} · {{ m.created_at|date:'d M, h:i A' }}</div>
+    </div>
+  {% empty %}<div class="empty">No messages yet. Write the first message below.</div>{% endfor %}
+  </div>
+  <form method="post" class="chat-form">{% csrf_token %}
+    <textarea class="form-control grow" name="body" rows="2" maxlength="2000" required
+      placeholder="Write your message..." aria-label="Message"></textarea>
+    <button class="btn-primary-x" type="submit">Send</button>
+  </form>
+  <p class="list-sub">Messages are saved on Academix. Refresh the page to see new replies.</p>
+</section>
+<script>var t=document.getElementById('chat-thread');if(t)t.scrollTop=t.scrollHeight;</script>
+{% endblock %}

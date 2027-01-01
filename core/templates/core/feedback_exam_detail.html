@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block heading %}Exam Result &amp; Analysis{% endblock %}
+{% block crumb %}{{ submission.assessment.title }} · {{ submission.assessment.subject }} · marks + detailed analysis{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'student_report' %}">← Back to My Feedback</a>
+<button class="btn-ghost no-print" onclick="window.print()">Print</button>{% endblock %}
+{% block content %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">{{ submission.assessment.title }}</h3>
+  <span class="badge-soft badge-good">Teacher approved final marks</span></div>
+  <p class="list-sub">Student: <strong>{{ submission.student.display_name }}</strong> ·
+  {{ submission.assessment.subject.classroom }} · {{ submission.assessment.subject.name }} ·
+  Teacher: {{ teacher.display_name }}{% if submission.submitted_at %} · Submitted {{ submission.submitted_at|date:'d M Y, h:i A' }}{% endif %}</p>
+  <p><strong>How exam marking works:</strong> AI suggested marks for each question. Your teacher checked, edited if needed, and approved the final marks below. AI does not give the final result alone.</p>
+  {% if submission.pdf %}<p><a class="btn-ghost btn-sm" href="{% url 'submission_pdf' submission.pk %}" target="_blank" rel="noopener">Open my answer PDF</a></p>{% endif %}
+</section>
+
+<div class="kpi-grid stagger">
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Total Marks</div>
+    <div class="kpi-num">{{ submission.total_final_marks }} / {{ submission.assessment.total_marks }}</div>
+    <div class="kpi-sub">Teacher-approved</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Percentage</div>
+    <div class="kpi-num">{{ submission.percentage }}%</div><div class="kpi-sub">Grade {{ grade }}</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Class Rank</div>
+    <div class="kpi-num">{% if rank %}#{{ rank }}{% else %}—{% endif %}</div>
+    <div class="kpi-sub">Among released results</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Topics to Revise</div>
+    <div class="kpi-num">{{ weak_topics|length }}</div>
+    <div class="kpi-sub">{% for r in weak_topics %}{{ r.topic.name }}{% if not forloop.last %}, {% endif %}{% empty %}None — great work{% endfor %}</div></div></div>
+</div>
+
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Topic-wise Marks Analysis</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Topic / Lesson</th><th>Marks</th><th>Performance</th><th>Status</th></tr></thead>
+    <tbody>{% for r in topic_rows %}<tr>
+      <td><strong>{{ r.topic.name }}</strong></td>
+      <td>{{ r.marks }} / {{ r.max_marks }}</td>
+      <td style="min-width:200px"><div class="gap-bar gap-bar-steel"><span style="width:{{ r.percent }}%"></span></div><span class="list-sub">{{ r.percent }}%</span></td>
+      <td>{% if r.weak %}<span class="badge-soft badge-warn">Weak topic — revise</span>{% else %}<span class="badge-soft badge-good">Strong</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Question-wise Marks &amp; Mistakes</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Question</th><th>Topic</th><th>AI Suggested</th><th>Final Marks</th><th>Level</th><th>Mistake</th></tr></thead>
+    <tbody>{% for a in answers %}<tr>
+      <td>Q{{ forloop.counter }}. {{ a.question.text|truncatechars:80 }}</td>
+      <td><span class="chip">{{ a.question.topic.name }}</span></td>
+      <td>{{ a.ai_suggested_marks|default:'—' }} / {{ a.question.max_marks }}</td>
+      <td><strong>{{ a.final_marks }} / {{ a.question.max_marks }}</strong></td>
+      <td><span class="badge-soft {% if a.final_level == 'understood' %}badge-good{% elif a.final_level == 'partial' %}badge-warn{% else %}badge-bad{% endif %}">{{ a.get_final_level_display }}</span></td>
+      <td>{{ a.ai_mistake_category|default:'None' }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+
+{% for a in answers %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Q{{ forloop.counter }}. {{ a.question.text }}</h3>
+  <span class="badge-soft badge-exam">{{ a.final_marks }} / {{ a.question.max_marks }} marks</span></div>
+  <p class="list-sub">Topic: <span class="chip">{{ a.question.topic.name }}</span> ·
+  AI suggested {{ a.ai_suggested_marks|default:'—' }} · Teacher final {{ a.final_marks }}</p>
+  <h4 class="mini-title">My Answer</h4>
+  <div class="answer-box">{{ a.text|default:'(Answer was in the uploaded PDF)'|linebreaksbr }}</div>
+  <div class="dash-grid-even" style="margin-top:14px">
+    <div><h4 class="mini-title">Concepts Covered</h4><p>{{ a.ai_concepts_covered|default:'—' }}</p></div>
+    <div><h4 class="mini-title">Concepts Missing</h4><p>{{ a.ai_concepts_missing|default:'None — well done' }}</p></div>
+  </div>
+  <p><strong>Detailed mistake:</strong> {{ a.ai_mistake_category|default:'None' }}</p>
+  <h4 class="mini-title">AI Analysis + Teacher Feedback</h4>
+  <div class="answer-box">{{ a.final_feedback|linebreaksbr }}</div>
+</section>
+{% endfor %}
+
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Reply to Your Teacher</h3>
+  <a class="btn-ghost btn-sm" href="{% url 'message_conversation' teacher.pk %}">Message Teacher</a></div>
+  {% if user.is_student %}
+  <form method="post" action="{% url 'feedback_response' submission.pk %}" class="feedback-response">{% csrf_token %}
+    <div class="row-actions" style="justify-content:flex-start">
+      <button class="btn-ghost {% if my_response.reaction == 'understood' %}is-selected{% endif %}" name="reaction" value="understood" type="submit">✓ I Understood</button>
+      <button class="btn-ghost {% if my_response.reaction == 'not_understood' %}is-selected{% endif %}" name="reaction" value="not_understood" type="submit">I Did Not Understand</button>
+    </div>
+    <label class="form-label" for="comment">Ask about this result</label>
+    <textarea class="form-control" id="comment" name="comment" rows="3" placeholder="Write your question for your teacher...">{{ my_response.comment }}</textarea>
+    <button class="btn-primary-x" type="submit">Send to Teacher</button>
+  </form>
+  {% elif my_response %}<p>Student response: <strong>{{ my_response.get_reaction_display }}</strong>{% if my_response.comment %} — {{ my_response.comment }}{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,51 +1,67 @@
 {% extends 'base.html' %}
 {% block heading %}Create {{ type|title }}{% endblock %}
-{% block crumb %}{% if type == 'exam' %}Exams · marks + reports + analysis{% else %}Homework · review + analysis, no marks{% endif %}{% endblock %}
+{% block crumb %}Class → subject → topic-wise questions{% if type == 'exam' %} · marks + reports + analysis{% else %} · review + analysis, no marks{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% if type == 'exam' %}{% url 'exam_list' %}{% else %}{% url 'homework_list' %}{% endif %}">← Back to {{ type|title }} List</a>{% endblock %}
 {% block content %}
 <form method="post">{% csrf_token %}
-<section class="panel" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">{{ type|title }} Details</h3></div>
+{% if form.errors or formset.errors %}<div class="alert alert-danger">Please fix the highlighted fields below. Nothing was saved yet.</div>{% endif %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">1 · Class &amp; Subject</h3></div>
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Class · Subject</label>{{ form.subject }}{{ form.subject.errors }}
+      <div class="list-sub">Only subjects you teach are shown. Example: 11-A · Physics, 12-A · Physics.</div></div>
+    <div class="col-md-6"><label class="form-label">Status</label>{{ form.status }}{{ form.status.errors }}</div>
+  </div>
+</section>
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">2 · {{ type|title }} Details</h3></div>
   <div class="row g-3">
     <div class="col-md-6"><label class="form-label">Title</label>{{ form.title }}{{ form.title.errors }}</div>
-    <div class="col-md-6"><label class="form-label">Subject</label>{{ form.subject }}</div>
-    <div class="col-12"><label class="form-label">Instructions</label>{{ form.instructions }}</div>
-    <div class="col-md-4"><label class="form-label">Due date</label>{{ form.due_date }}</div>
-    {% if type == 'exam' %}<div class="col-md-4"><label class="form-label">Duration (minutes)</label>{{ form.duration_minutes }}</div>{% endif %}
-    <div class="col-md-4"><label class="form-label">Status</label>{{ form.status }}</div>
+    <div class="col-md-3"><label class="form-label">Due date</label>{{ form.due_date }}{{ form.due_date.errors }}</div>
+    {% if type == 'exam' %}<div class="col-md-3"><label class="form-label">Duration (minutes)</label>{{ form.duration_minutes }}{{ form.duration_minutes.errors }}</div>{% endif %}
+    <div class="col-12"><label class="form-label">Instructions for students</label>{{ form.instructions }}{{ form.instructions.errors }}</div>
   </div>
-  {% if type == 'homework' %}<p class="list-sub" style="margin-top:12px">Homework has <strong>no marks</strong> —
-  students get AI review + analysis, approved by you.</p>
-  {% else %}<p class="list-sub" style="margin-top:12px">Exam total marks: <strong id="total-marks">0</strong>
-  (auto-calculated from questions). AI suggests marks, you approve the final.</p>{% endif %}
+  {% if type == 'homework' %}<p class="list-sub form-note">Homework has <strong>no marks</strong> — AI reviews concepts covered/missing, mistake type and understanding level. You approve before students see feedback.</p>
+  {% else %}<p class="list-sub form-note">Exam total marks: <strong id="total-marks">0</strong> (auto-calculated). AI suggests marks per answer, you approve the final marks.</p>{% endif %}
 </section>
-{{ formset.management_form }}
-<div id="question-forms">
-{% for qform in formset %}
-<section class="panel question-form" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Question</h3></div>
-  {{ qform.id }}
-  <div class="row g-3">
-    <div class="col-md-6"><label class="form-label">Topic (needed for analytics)</label>{{ qform.topic }}{{ qform.topic.errors }}</div>
-    {% if type == 'exam' %}<div class="col-md-3"><label class="form-label">Max marks</label>{{ qform.max_marks }}{{ qform.max_marks.errors }}</div>{% endif %}
-    <div class="col-12"><label class="form-label">Question</label>{{ qform.text }}{{ qform.text.errors }}</div>
-    <div class="col-12"><label class="form-label">Model answer</label>{{ qform.model_answer }}{{ qform.model_answer.errors }}</div>
-    <div class="col-12"><label class="form-label">Expected concepts (comma-separated)</label>{{ qform.expected_concepts }}{{ qform.expected_concepts.errors }}</div>
-    {% if qform.DELETE %}<div class="col-12 text-muted">{{ qform.DELETE }} Delete this question</div>{% endif %}
-  </div>{{ qform.non_field_errors }}
-</section>
-{% endfor %}
-</div>
-<template id="empty-question-form">
-<section class="panel question-form" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Question</h3></div>
-  <div class="row g-3">
-    <div class="col-md-6"><label class="form-label">Topic</label>{{ formset.empty_form.topic }}</div>
-    {% if type == 'exam' %}<div class="col-md-3"><label class="form-label">Max marks</label>{{ formset.empty_form.max_marks }}</div>{% endif %}
-    <div class="col-12"><label class="form-label">Question</label>{{ formset.empty_form.text }}</div>
-    <div class="col-12"><label class="form-label">Model answer</label>{{ formset.empty_form.model_answer }}</div>
-    <div class="col-12"><label class="form-label">Expected concepts</label>{{ formset.empty_form.expected_concepts }}</div>
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">3 · Questions (topic / lesson wise)</h3>
+  <span class="list-sub">Choose a topic from the selected subject, or type a new topic name — it will be saved in the database.</span></div>
+  {{ formset.management_form }}{{ formset.non_form_errors }}
+  <div id="question-forms">
+  {% for qform in formset %}
+  <div class="question-form">
+    <div class="panel-head"><h4 class="question-title">Question {{ forloop.counter }}</h4></div>
+    {{ qform.id }}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Topic / Lesson</label>{{ qform.topic }}{{ qform.topic.errors }}</div>
+      <div class="col-md-6"><label class="form-label">Or type a new topic / lesson</label>{{ qform.new_topic }}{{ qform.new_topic.errors }}<div class="list-sub">Typed topic is saved in database under selected subject.</div></div>
+      {% if type == 'exam' %}<div class="col-md-3"><label class="form-label">Max marks</label>{{ qform.max_marks }}{{ qform.max_marks.errors }}</div>{% endif %}
+      <div class="col-12"><label class="form-label">Question</label>{{ qform.text }}{{ qform.text.errors }}</div>
+      <div class="col-12"><label class="form-label">Model answer (teacher only)</label>{{ qform.model_answer }}{{ qform.model_answer.errors }}</div>
+      <div class="col-12"><label class="form-label">Expected concepts (comma-separated, used by AI review)</label>{{ qform.expected_concepts }}{{ qform.expected_concepts.errors }}</div>
+      {% if qform.DELETE %}<div class="col-12 text-muted">{{ qform.DELETE }} Delete this question</div>{% endif %}
+    </div>{{ qform.non_field_errors }}
+  </div>
+  {% endfor %}
+  </div>
+  <template id="empty-question-form">
+  <div class="question-form">
+    <div class="panel-head"><h4 class="question-title">Question</h4></div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Topic / Lesson</label>{{ formset.empty_form.topic }}</div>
+      <div class="col-md-6"><label class="form-label">Or type a new topic / lesson</label>{{ formset.empty_form.new_topic }}</div>
+      {% if type == 'exam' %}<div class="col-md-3"><label class="form-label">Max marks</label>{{ formset.empty_form.max_marks }}</div>{% endif %}
+      <div class="col-12"><label class="form-label">Question</label>{{ formset.empty_form.text }}</div>
+      <div class="col-12"><label class="form-label">Model answer (teacher only)</label>{{ formset.empty_form.model_answer }}</div>
+      <div class="col-12"><label class="form-label">Expected concepts</label>{{ formset.empty_form.expected_concepts }}</div>
+    </div>
+  </div>
+  </template>
+  <div class="form-actions">
+    <button type="button" id="add-question" class="btn-ghost">+ Add Another Question</button>
+    <button class="btn-primary-x" type="submit">Save {{ type|title }}</button>
   </div>
 </section>
-</template>
-<div style="display:flex;gap:8px;flex-wrap:wrap">
-<button type="button" id="add-question" class="btn-ghost">Add Another Question</button>
-<button class="btn-primary-x" type="submit">Save {{ type|title }}</button></div>
 </form>
 {% endblock %}

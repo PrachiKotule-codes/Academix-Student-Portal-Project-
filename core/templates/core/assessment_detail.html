@@ -17,7 +17,7 @@
       <a class="btn-primary-x" href="{% url 'attempt' assessment.pk %}">
       {% if my_submission %}Continue Draft{% else %}Start{% endif %}</a>
     {% else %}<span class="badge-soft badge-good">Status: {{ my_submission.get_status_display }}</span>
-      {% if my_submission.status == 'released' %}<a class="btn-ghost" href="{% url 'student_report' %}">See Feedback</a>{% endif %}
+      {% if my_submission.status == 'released' %}<a class="btn-ghost" href="{% url 'feedback_detail' my_submission.pk %}">{% if assessment.is_exam %}See Result &amp; Analysis{% else %}See Feedback{% endif %}</a>{% endif %}
     {% endif %}
   {% else %}
     <form method="post" action="{% url 'assessment_toggle' assessment.pk %}"
@@ -25,7 +25,7 @@
       <button class="btn-primary-x" type="submit">
       {% if assessment.status == 'published' %}Move to Draft{% else %}Publish{% endif %}</button></form>
     {% if assessment.is_exam %}<a class="btn-ghost" href="{% url 'exam_report' assessment.pk %}">Exam Report</a>{% endif %}
-    <a class="btn-ghost" href="{% url 'tracker' %}">Submission Tracker</a>
+    <a class="btn-ghost" href="{% url 'assessment_submissions' assessment.pk %}">View Submissions</a>
   {% endif %}
   </div>
 </section>

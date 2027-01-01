@@ -1,49 +1,231 @@
 {% extends 'base.html' %}
 {% block heading %}Class Pulse{% endblock %}
-{% block crumb %}Learning gaps, common mistakes and heatmap{% endblock %}
-{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Analytics</button>{% endblock %}
+{% block crumb %}Main learning-gap detection · class, subject and topic wise{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Report</button>
+{% if subject %}<a class="btn-ghost" href="{% url 'weak_students' %}?subject={{ subject.pk }}">Weak Students</a>
+<a class="btn-ghost" href="{% url 'heatmap' %}?subject={{ subject.pk }}">Student Heatmap</a>{% endif %}
+{% if subject %}<form method="post" action="{% url 'revision_generate' %}" style="display:inline">{% csrf_token %}
+<input type="hidden" name="subject" value="{{ subject.pk }}"><button class="btn-primary-x" type="submit">Create Revision Plan</button></form>{% endif %}{% endblock %}
 {% block content %}
-<div class="toolbar"><form method="get">
-  <select class="form-select" name="subject" aria-label="Subject">
-    {% for s in subjects %}<option value="{{ s.pk }}" {% if subject.pk == s.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}
-  </select><button class="btn-ghost" type="submit">View</button>
-</form></div>
 {% if subject %}
-<div class="dash-grid">
-  <section class="panel">
-    <div class="panel-head"><h3 class="section-title">Students Needing Support per Topic</h3></div>
-    <div>{% for r in stats %}
-      <div class="bar-row"><span class="bar-label">{{ r.topic.name }}</span>
-        <span class="bar-track"><span class="bar-fill {% if r.is_class_gap %}gap{% endif %}" style="display:block;width:{{ r.weak_percent }}%"></span></span>
-        <span class="bar-val">{{ r.weak_percent }}%</span></div>
-      {% empty %}<div class="empty">Approve some reviews to see analytics.</div>{% endfor %}</div>
-    <div class="table-wrap" style="margin-top:12px"><table class="table-x"><thead><tr><th>Topic</th><th class="num">Answers</th><th class="num">Weak Students</th><th class="num">Weak %</th><th></th></tr></thead>
-    <tbody>{% for r in stats %}<tr><td>{{ r.topic.name }}</td><td class="num">{{ r.answers }}</td>
-      <td class="num">{{ r.weak_students }}/{{ r.students }}</td><td class="num">{{ r.weak_percent }}%</td>
-      <td>{% if r.is_class_gap %}<span class="badge-soft badge-bad">Class gap</span>{% endif %}</td></tr>
-    {% empty %}<tr><td colspan="5" class="empty">Approve some reviews to see analytics.</td></tr>{% endfor %}
-    </tbody></table></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head"><h3 class="section-title">Common Mistakes</h3></div>
-    {% for mistake, count in mistakes %}<div class="list-row">
-      <div class="list-main list-title">{{ mistake }}</div><span class="badge-soft">{{ count }} answer(s)</span></div>
-    {% empty %}<div class="empty">No patterns yet.</div>{% endfor %}
-    <form method="post" action="{% url 'revision_generate' %}" style="margin-top:14px">{% csrf_token %}
-      <input type="hidden" name="subject" value="{{ subject.pk }}">
-      <button class="btn-primary-x" type="submit">Generate Revision Plan</button>
-    </form>
-  </section>
+<div class="pulse-tab-groups" role="tablist" aria-label="Class and subject">
+  {% for classroom, group in subject_groups %}<div class="pulse-tab-group"><span class="pulse-tab-class">Class {{ classroom }}</span>
+  {% for s in group %}<a class="class-tab {% if subject.pk == s.pk %}is-active{% endif %}" href="?subject={{ s.pk }}">{{ s.name }}</a>{% endfor %}</div>{% endfor %}
 </div>
-<section class="panel" style="margin-top:16px">
-    <div class="panel-head"><h3 class="section-title">Student x Topic Heatmap</h3></div>
-    <div class="table-wrap"><table class="table-x">
-      <thead><tr><th>Student</th>{% for t in heatmap_topics %}<th>{{ t.name }}</th>{% endfor %}</tr></thead>
-      <tbody>{% for row in heatmap_rows %}<tr><td>{{ row.student.display_name }}</td>
-        {% for cell in row.cells %}<td><div class="heat heat-{{ cell.level|default:'none' }}">{{ cell.label }}</div></td>{% endfor %}
-      </tr>{% endfor %}</tbody></table></div>
-    <p class="list-sub" style="margin-top:10px">OK = Understood · Partial · Weak = Not Understood · – = no approved answer yet.
-    Missing work is never counted as a wrong answer.</p>
+<section class="panel form-section">
+  <form method="get" class="org-filter">
+    <input type="hidden" name="subject" value="{{ subject.pk }}">
+    <span class="search-field grow"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="form-control" name="q" value="{{ q }}" placeholder="Search student..."></span>
+    <select class="form-select" name="topic"><option value="">All Topics</option>
+      {% for t in all_topics %}<option value="{{ t.pk }}" {% if selected_topic == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+    <select class="form-select" name="status"><option value="">All Students</option>
+      <option value="weak" {% if status == 'weak' %}selected{% endif %}>Weak only</option>
+      <option value="strong" {% if status == 'strong' %}selected{% endif %}>Strong only</option></select>
+    <button class="btn-ghost" type="submit">Filter</button>
+    <a class="btn-ghost" href="?subject={{ subject.pk }}">Clear</a>
+  </form>
 </section>
-{% endif %}
+
+<div class="kpi-grid stagger">
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Students in Class</div><div class="kpi-num">{{ student_total }}</div><div class="kpi-sub">{{ subject }}</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Approved Answers</div><div class="kpi-num">{{ released_answers }}</div><div class="kpi-sub">Teacher-approved only</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Class Gaps</div><div class="kpi-num">{{ gap_count }}</div><div class="kpi-sub">Topics ≥40% weak</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Needs Most Support</div><div class="kpi-num kpi-topic">{% if weakest %}{{ weakest.topic.name }}{% else %}—{% endif %}</div><div class="kpi-sub">{% if weakest %}{{ weakest.weak_students }} of {{ weakest.students }} students weak{% endif %}</div></div></div>
+</div>
+
+<div class="pulse-grid dash-balanced">
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Topic Weak % Chart</h3><span class="list-sub">Higher = more support needed</span></div>
+  <div class="chart-box pulse-chart"><canvas id="topicChart" aria-label="Topic weak percentage chart"></canvas></div>
+</section>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Understanding Distribution</h3></div>
+  <div class="chart-box pulse-chart"><canvas id="distChart" aria-label="Understanding distribution chart"></canvas></div>
+  <div class="dist-row">{% for d in distribution %}<span class="heat-chip heat-{{ d.level }}">{{ d.label }} · {{ d.count }} · {{ d.percent }}%</span>{% endfor %}</div>
+</section>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Topic-wise Gap Table</h3>
+  <span class="list-sub">{% if weakest and weakest.weak_students %}Start with <strong>{{ weakest.topic.name }}</strong> — re-teach, practice, mini quiz{% else %}Class doing well in approved work{% endif %}</span></div>
+  <div class="table-wrap"><table class="table-x erp-table fit-table">
+    <colgroup><col style="width:38%"><col style="width:20%"><col style="width:27%"><col style="width:15%"></colgroup>
+    <thead><tr><th>Topic</th><th>Weak Students</th><th>Weak %</th><th>Status</th></tr></thead>
+    <tbody>{% for r in stats %}<tr>
+      <td title="{{ r.topic.name }}"><strong>{{ r.topic.name }}</strong> <span class="inline-meta">{{ r.answers }} answers</span></td>
+      <td>{{ r.weak_students }} of {{ r.students }}</td>
+      <td><span class="pulse-bar"><span class="{% if r.is_class_gap %}is-gap{% endif %}" style="width:{{ r.weak_percent }}%"></span></span>{{ r.weak_percent }}%</td>
+      <td>{% if r.is_class_gap %}<span class="badge-soft badge-bad">Class gap</span>{% elif r.weak_percent %}<span class="badge-soft badge-warn">Watch</span>{% else %}<span class="badge-soft badge-good">Good</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4" class="empty">No approved answers yet.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Common Mistakes</h3></div>
+  <div class="chart-box pulse-chart-sm"><canvas id="mistakeChart" aria-label="Common mistakes chart"></canvas></div>
+  {% for mistake, count in mistakes %}<div class="list-row"><span class="list-title">{{ mistake }}</span><span class="badge-soft">{{ count }} answers</span></div>
+  {% empty %}<div class="empty">No repeated mistake pattern yet.</div>{% endfor %}
+</section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Subject Comparison (Your Subjects)</h3>
+  <span class="row-actions"><a class="btn-ghost btn-sm" href="{% url 'weak_students' %}?subject={{ subject.pk }}">Weak Students →</a><a class="btn-ghost btn-sm" href="{% url 'heatmap' %}?subject={{ subject.pk }}">Student Heatmap →</a></span></div>
+  <div class="table-wrap"><table class="table-x erp-table fit-table">
+    <colgroup><col style="width:34%"><col style="width:36%"><col style="width:16%"><col style="width:14%"></colgroup>
+    <thead><tr><th>Class · Subject</th><th>Average Weak %</th><th class="num">Class Gaps</th><th class="actions-head">Action</th></tr></thead>
+    <tbody>{% for c in comparison %}<tr>
+      <td><strong>{{ c.subject.classroom }} · {{ c.subject.name }}</strong></td>
+      <td><span class="pulse-bar pulse-bar-wide"><span class="is-gap" style="width:{{ c.avg_weak }}%"></span></span>{{ c.avg_weak }}%</td>
+      <td class="num">{{ c.gaps }}</td>
+      <td class="row-actions"><a class="btn-ghost btn-sm" href="?subject={{ c.subject.pk }}">Open</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+
+<script>
+window.__pulseData = {
+  topics: [{% for r in stats %}"{{ r.topic.name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+  weak: [{% for r in stats %}{{ r.weak_percent }}{% if not forloop.last %},{% endif %}{% endfor %}],
+  distLabels: [{% for d in distribution %}"{{ d.label }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+  dist: [{% for d in distribution %}{{ d.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+  mistakes: [{% for m, c in mistakes %}"{{ m|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+  mistakeCounts: [{% for m, c in mistakes %}{{ c }}{% if not forloop.last %},{% endif %}{% endfor %}]
+};
+</script>
+{% else %}<section class="panel"><div class="empty">No subject assigned yet. Create one from Classes &amp; Subjects.</div></section>{% endif %}
+{% endblock %}
+{% block scripts %}
+{% load static %}
+<script src="{% static 'core/vendor/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+  if (!window.Chart || !window.__pulseData) {
+    document.querySelectorAll('.chart-box').forEach(function (el) { el.style.display = 'none'; });
+    return;
+  }
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  var ink = dark ? '#C7D8EA' : '#5B7186';
+  var grid = dark ? 'rgba(179,207,229,.10)' : 'rgba(26,61,99,.07)';
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = ink;
+  var d = window.__pulseData;
+
+  var valueLabels = {
+    id: 'valueLabels',
+    afterDatasetsDraw: function (chart) {
+      if (chart.config.type !== 'bar') return;
+      var ctx = chart.ctx;
+      ctx.save();
+      ctx.fillStyle = ink;
+      ctx.font = '600 11px Inter, sans-serif';
+      chart.getDatasetMeta(0).data.forEach(function (bar, i) {
+        var v = chart.data.datasets[0].data[i];
+        if (chart.options.indexAxis === 'y') {
+          ctx.textAlign = 'left';
+          ctx.fillText(v, bar.x + 6, bar.y + 4);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(v + '%', bar.x, bar.y - 5);
+        }
+      });
+      ctx.restore();
+    }
+  };
+
+  var centerText = {
+    id: 'centerText',
+    afterDraw: function (chart) {
+      if (chart.config.type !== 'doughnut') return;
+      var total = d.dist.reduce(function (a, b) { return a + b; }, 0) || 1;
+      var pct = Math.round((d.dist[0] || 0) / total * 100);
+      var area = chart.chartArea, ctx = chart.ctx;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = dark ? '#EAF2FA' : '#0A1931';
+      ctx.font = '700 20px Inter, sans-serif';
+      ctx.fillText(pct + '%', (area.left + area.right) / 2, (area.top + area.bottom) / 2);
+      ctx.fillStyle = ink;
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillText('understood', (area.left + area.right) / 2, (area.top + area.bottom) / 2 + 16);
+      ctx.restore();
+    }
+  };
+
+  var tc = document.getElementById('topicChart');
+  if (tc) {
+    new Chart(tc, {
+      type: 'bar',
+      data: {
+        labels: d.topics,
+        datasets: [{
+          data: d.weak,
+          backgroundColor: d.weak.map(function (v) { return v >= 40 ? '#C4554D' : '#4A7FA7'; }),
+          borderRadius: 4,
+          maxBarThickness: 34
+        }]
+      },
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 16 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: function (c) { return c.parsed.y + '% weak'; } } }
+        },
+        scales: {
+          x: { grid: { display: false }, border: { display: false },
+               ticks: { maxRotation: 0, autoSkip: false, font: { size: 10 } } },
+          y: { min: 0, max: 100, grid: { color: grid }, border: { display: false },
+               ticks: { stepSize: 25, callback: function (v) { return v + '%'; } } }
+        }
+      },
+      plugins: [valueLabels]
+    });
+  }
+
+  var dc = document.getElementById('distChart');
+  if (dc) {
+    new Chart(dc, {
+      type: 'doughnut',
+      data: {
+        labels: d.distLabels,
+        datasets: [{
+          data: d.dist,
+          backgroundColor: ['#3E7C59', '#D9A441', '#C4554D'],
+          borderWidth: 2,
+          borderColor: dark ? '#12263F' : '#FFFFFF'
+        }]
+      },
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false, cutout: '72%',
+        plugins: { legend: { display: false } }
+      },
+      plugins: [centerText]
+    });
+  }
+
+  var mc = document.getElementById('mistakeChart');
+  if (mc && d.mistakes.length) {
+    new Chart(mc, {
+      type: 'bar',
+      data: {
+        labels: d.mistakes,
+        datasets: [{
+          data: d.mistakeCounts,
+          backgroundColor: '#4A7FA7',
+          borderRadius: 4,
+          maxBarThickness: 16
+        }]
+      },
+      options: {
+        animation: false, indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        layout: { padding: { right: 28 } },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: grid }, border: { display: false }, ticks: { precision: 0 } },
+          y: { grid: { display: false }, border: { display: false } }
+        }
+      },
+      plugins: [valueLabels]
+    });
+  }
+})();
+</script>
 {% endblock %}

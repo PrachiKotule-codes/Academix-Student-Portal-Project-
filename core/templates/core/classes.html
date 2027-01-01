@@ -1,25 +1,40 @@
 {% extends 'base.html' %}
 {% block heading %}Classes &amp; Subjects{% endblock %}
-{% block crumb %}Master data for your school{% endblock %}
-{% block page_actions %}<a class="btn-ghost" href="/admin/">Admin Panel</a>{% endblock %}
+{% block crumb %}Your classes, subjects, topics and learning gaps in one place{% endblock %}
 {% block content %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Create My Subject</h3><span class="list-sub">Saved in database · appears in homework, exams, resources and Class Pulse</span></div>
+  <form method="post" action="{% url 'subject_create' %}" class="org-filter">{% csrf_token %}
+    <input class="form-control grow" name="name" placeholder="Subject name, e.g. Physics" required>
+    <select class="form-select" name="classroom" required>{% for c in classrooms %}<option value="{{ c.pk }}">Class {{ c.name }}</option>{% endfor %}</select>
+    <button class="btn-primary-x" type="submit">+ Create Subject</button>
+  </form>
+</section>
 <div class="toolbar no-print">
   <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   <input class="form-control" type="search" name="q" data-search-input data-target="#class-cards"
     placeholder="Search subjects, classes, teachers or topics..." aria-label="Search classes and subjects"></span>
 </div>
 <div class="grid-3 stagger" id="class-cards">
-{% for s in subjects %}<section class="panel mini-card" data-search-item>
-  <h5>{{ s.name }}</h5>
-  <p class="list-sub">Class {{ s.classroom }} · Teacher {{ s.teacher.display_name }}</p>
-  <div style="margin:8px 0">
-    <span class="badge-soft">{{ s.topic_count }} topics</span>
-    <span class="badge-soft">{{ s.assessment_count }} assessments</span>
+{% for s in subjects %}<section class="panel class-card" data-search-item>
+  <div class="class-card-head"><div><span class="badge-soft">Class {{ s.classroom }}</span>
+    <h3>{{ s.name }}</h3><p class="list-sub">Teacher {{ s.teacher.display_name }}</p></div>
+    {% if s.gap_count %}<span class="badge-soft badge-bad">{{ s.gap_count }} class gap{{ s.gap_count|pluralize }}</span>{% else %}<span class="badge-soft badge-good">On track</span>{% endif %}
   </div>
-  <div>{% for t in s.topics.all %}<span class="chip">{{ t.name }}</span>{% endfor %}</div>
-</section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">
-  No subjects yet. Create classes, subjects and topics in the <a href="/admin/">Admin Panel</a>,
-  or run <code>python manage.py seed_demo</code>.</div></section>{% endfor %}
+  <div class="class-stats">
+    <div><strong>{{ s.student_count }}</strong><span>Students</span></div>
+    <div><strong>{{ s.topic_count }}</strong><span>Topics</span></div>
+    <div><strong>{{ s.assessment_count }}</strong><span>Homework + Exams</span></div>
+  </div>
+  <div class="class-topics"><div class="mini-title">Topics</div>
+    {% for t in s.topics.all %}<span class="chip">{{ t.name }}</span>{% empty %}<span class="list-sub">No topics added yet.</span>{% endfor %}</div>
+  {% if s.weakest_topic %}<p class="class-gap-note">Needs most support: <strong>{{ s.weakest_topic.topic.name }}</strong> · {{ s.weakest_topic.weak_percent }}% weak</p>{% endif %}
+  <div class="class-actions">
+    <a class="btn-ghost btn-sm" href="{% url 'analytics' %}?subject={{ s.pk }}">Class Pulse</a>
+    <a class="btn-ghost btn-sm" href="{% url 'students' %}?classroom={{ s.classroom.pk }}">Students</a>
+    <a class="btn-ghost btn-sm" href="{% url 'homework_list' %}">Homework</a>
+  </div>
+</section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">No subjects are assigned to your account yet. Please contact your school admin.</div></section>{% endfor %}
 <section class="panel" style="grid-column:1/-1" data-search-empty hidden><div class="empty">No subjects match your search.</div></section>
 </div>
 {% endblock %}

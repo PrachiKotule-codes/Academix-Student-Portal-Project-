@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 from django.db.models import Sum
 
 
@@ -17,8 +18,12 @@ class User(AbstractUser):
         TEACHER = 'teacher', 'Teacher'
         STUDENT = 'student', 'Student'
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
+    phone = models.CharField(max_length=15, blank=True,
+                             help_text='Registered mobile number for password reset')
     classroom = models.ForeignKey(ClassRoom, null=True, blank=True,
                                   on_delete=models.SET_NULL, related_name='students')
+    @property
+    def is_admin(self): return self.role == self.Role.ADMIN or self.is_superuser
     @property
     def is_teacher(self): return self.role == self.Role.TEACHER
     @property
@@ -197,3 +202,64 @@ class RevisionCompletion(models.Model):
     done = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
     class Meta: unique_together = ('activity', 'student')
+
+
+class Message(models.Model):
+    """Direct teacher-student chat message (page-refresh based, no sockets)."""
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                               related_name='sent_messages')
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                  related_name='received_messages')
+    subject = models.ForeignKey(Subject, null=True, blank=True,
+                                on_delete=models.SET_NULL, related_name='messages')
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    class Meta: ordering = ['created_at']
+    def __str__(self): return f'{self.sender} -> {self.recipient}: {self.body[:40]}'
+
+
+class FeedbackResponse(models.Model):
+    """Student reaction/comment on teacher-released feedback.
+    Students do not write the feedback itself; this is their reply to it."""
+    class Reaction(models.TextChoices):
+        UNDERSTOOD = 'understood', 'I understood'
+        NOT_UNDERSTOOD = 'not_understood', 'I did not understand'
+    submission = models.ForeignKey(Submission, on_delete=models.CASCADE,
+                                   related_name='feedback_responses')
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='feedback_responses')
+    reaction = models.CharField(max_length=20, choices=Reaction.choices, blank=True)
+    comment = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    class Meta: unique_together = ('submission', 'student')
+
+
+class PasswordResetOTP(models.Model):
+    """6-digit OTP for mobile-number password reset.
+
+    Verification uses only the salted hash. admin_code keeps the plain code
+    ONLY so the school admin can read it in Manage School when no SMS
+    provider is configured (local demo); it is cleared on use/expiry and
+    is never shown to the person requesting the reset.
+    """
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name='password_reset_otps')
+    code_hash = models.CharField(max_length=128)
+    admin_code = models.CharField(max_length=6, blank=True,
+                                  help_text='For school admin only when SMS is not configured')
+    phone = models.CharField(max_length=15, blank=True)
+    delivery_status = models.CharField(max_length=80, blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    class Meta:
+        ordering = ['-created_at']
+    @property
+    def is_valid(self):
+        return (not self.used_at and self.attempts < 5
+                and timezone.now() <= self.expires_at)
+    def __str__(self):
+        return f'OTP for {self.user.username} ({self.created_at:%d %b %H:%M})'

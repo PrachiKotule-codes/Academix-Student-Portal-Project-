@@ -1,18 +1,29 @@
 {% extends 'base.html' %}
 {% block heading %}My Revision Tasks{% endblock %}
-{% block crumb %}Tick off tasks as you complete them{% endblock %}
+{% block crumb %}Subject-wise revision · tick off tasks as you complete them{% endblock %}
 {% block content %}
-<section class="panel">
-{% for act in activities %}
-<div class="list-row">
-  <div class="list-main">
-    <div class="list-title">{{ act.title }} <span class="badge-soft">{{ act.topic.name }}</span></div>
-    <div class="list-sub">{{ act.description }}</div>
-  </div>
-  <form method="post" action="{% url 'revision_toggle' act.pk %}">{% csrf_token %}
-    <button class="{% if act.pk in done_ids %}btn-primary-x{% else %}btn-ghost{% endif %} btn-sm" type="submit">
-    {% if act.pk in done_ids %}Done{% else %}Mark Done{% endif %}</button></form>
-</div>
-{% empty %}<div class="empty">No revision tasks assigned yet.</div>{% endfor %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Your Progress</h3><span class="badge-soft badge-good">{{ done_total }} / {{ total }} done · {{ progress }}%</span></div>
+  <div class="progress"><div class="progress-bar" style="width:{{ progress }}%"></div></div>
+  <form method="get" class="org-filter" style="margin-top:14px">
+    <input class="form-control grow" name="q" value="{{ q }}" placeholder="Search task or topic...">
+    <select class="form-select" name="subject"><option value="">All Subjects</option>
+      {% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
+    <button class="btn-ghost" type="submit">Filter</button>
+  </form>
 </section>
+{% for key, items in groups %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">{{ key.0 }} · {{ key.1 }} · {{ key.2 }}</h3><span class="badge-soft">{{ items|length }} task(s)</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Task</th><th>What to Do</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>{% for act in items %}<tr>
+      <td><strong>{{ act.title }}</strong></td><td>{{ act.description }}</td>
+      <td>{% if act.pk in done_ids %}<span class="badge-soft badge-good">Done</span>{% else %}<span class="badge-soft badge-warn">Pending</span>{% endif %}</td>
+      <td><form method="post" action="{% url 'revision_toggle' act.pk %}">{% csrf_token %}
+        <button class="{% if act.pk in done_ids %}btn-primary-x{% else %}btn-ghost{% endif %} btn-sm" type="submit">
+        {% if act.pk in done_ids %}✓ Done{% else %}Mark Done{% endif %}</button></form></td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+{% empty %}<section class="panel"><div class="empty">No revision tasks match. Your teacher shares tasks here after checking class weak topics.</div></section>{% endfor %}
 {% endblock %}

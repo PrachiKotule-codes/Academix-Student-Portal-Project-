@@ -1,28 +1,47 @@
 {% extends 'base.html' %}
 {% block heading %}Revision Planner{% endblock %}
-{% block crumb %}Targeted revision from approved learning gaps{% endblock %}
+{% block crumb %}Class → subject → topic · edit the draft, approve only when you are happy{% endblock %}
 {% block content %}
-<section class="panel" style="margin-bottom:16px">
-  <div class="panel-head"><h3 class="section-title">Generate a Plan from Weak Topics</h3></div>
-  <form method="post" action="{% url 'revision_generate' %}" class="toolbar" style="margin:0">{% csrf_token %}
-    <select class="form-select" name="subject" aria-label="Subject">
-      {% for s in subjects %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select>
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Generate a Draft Plan from Weak Topics</h3></div>
+  <form method="post" action="{% url 'revision_generate' %}" class="org-filter">{% csrf_token %}
+    <select class="form-select grow" name="subject" aria-label="Subject">
+      {% for s in subjects %}<option value="{{ s.pk }}">{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
     <button class="btn-primary-x" type="submit">Generate Draft Plan</button>
   </form>
-  <p class="list-sub" style="margin-top:10px">Python ranks weak topics from approved answers; you edit and approve before students see it.</p>
+  <p class="list-sub form-note">How it works: Python ranks weak topics from teacher-approved answers (40% or more weak = class gap), then creates Recap → Practice → Mini quiz activities. You can edit, delete or regenerate activities before approving.</p>
 </section>
-<section class="panel">
-  <div class="toolbar">
-    <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input class="form-control" name="q" placeholder="Search plan or subject..." aria-label="Search revision plans"></span>
-  </div>
-  <div class="table-wrap"><table class="table-x" data-filter-table>
-    <thead><tr><th>Plan</th><th>Subject</th><th>Status</th><th class="num">Activities</th><th></th></tr></thead>
-    <tbody>{% for p in plans %}<tr><td>{{ p.title }}</td><td>{{ p.subject }}</td>
+<div class="class-tabs" role="tablist" aria-label="Class">
+  <a class="class-tab {% if not selected_classroom %}is-active{% endif %}" href="?">All Classes</a>
+  {% for room in classrooms %}<a class="class-tab {% if selected_classroom == room.pk|stringformat:'s' %}is-active{% endif %}" href="?classroom={{ room.pk }}">{{ room.name }}</a>{% endfor %}
+</div>
+<section class="panel form-section">
+  <form method="get" class="org-filter">
+    {% if selected_classroom %}<input type="hidden" name="classroom" value="{{ selected_classroom }}">{% endif %}
+    <select class="form-select grow" name="subject" aria-label="Subject"><option value="">All Subjects</option>
+      {% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
+    <input class="form-control grow" name="q" value="{{ q }}" placeholder="Search plan or subject...">
+    <select class="form-select" name="topic"><option value="">All Topics</option>
+      {% for t in topics %}<option value="{{ t.pk }}" {% if selected_topic == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.subject.classroom }} {{ t.subject.name }} · {{ t.name }}</option>{% endfor %}</select>
+    <select class="form-select" name="status" aria-label="Status"><option value="">All Status</option>
+      <option value="draft" {% if status == 'draft' %}selected{% endif %}>Draft</option>
+      <option value="approved" {% if status == 'approved' %}selected{% endif %}>Approved</option></select>
+    <button class="btn-ghost" type="submit">Filter</button>
+  </form>
+</section>
+{% for key, items in groups %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">{{ key.0 }} · {{ key.1 }}</h3><span class="list-sub">{{ items|length }} plan(s)</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Plan</th><th>Topics Covered</th><th>Status</th><th class="num">Activities</th><th>Created</th><th>Actions</th></tr></thead>
+    <tbody>{% for p in items %}<tr>
+      <td><strong>{{ p.title }}</strong></td>
+      <td>{% for act in p.activities.all %}{% ifchanged act.topic_id %}<span class="badge-soft">{{ act.topic.name }}</span> {% endifchanged %}{% empty %}—{% endfor %}</td>
       <td><span class="badge-soft {% if p.status == 'approved' %}badge-good{% else %}badge-warn{% endif %}">{{ p.get_status_display }}</span></td>
       <td class="num">{{ p.activities.count }}</td>
-      <td style="text-align:right"><a class="btn-ghost btn-sm" href="{% url 'revision_detail' p.pk %}">Open</a></td></tr>
-    {% empty %}<tr><td colspan="5" class="empty">No revision plans yet.</td></tr>{% endfor %}
-    </tbody></table></div>
+      <td>{{ p.created_at|date:'d M Y' }}</td>
+      <td class="row-actions"><a class="btn-ghost btn-sm" href="{% url 'revision_detail' p.pk %}">{% if p.status == 'draft' %}Edit / Approve{% else %}Open{% endif %}</a></td>
+    </tr>{% endfor %}</tbody></table></div>
 </section>
+{% empty %}<section class="panel"><div class="empty">No revision plans for this selection. Generate a draft above.</div></section>{% endfor %}
 {% endblock %}

@@ -1,26 +1,78 @@
 {% extends 'base.html' %}
 {% block heading %}{{ plan.title }}{% endblock %}
-{% block crumb %}Revision plan · {{ plan.subject }}{% endblock %}
-{% block page_actions %}
-  <button class="btn-ghost no-print" onclick="window.print()">Print Plan</button>
-  {% if not user.is_student and plan.status == 'draft' %}
-  <form method="post">{% csrf_token %}
-    <button class="btn-primary-x" type="submit">Approve &amp; Share with Students</button></form>
-  {% endif %}
-{% endblock %}
+{% block crumb %}{{ plan.subject.classroom }} · {{ plan.subject.name }} · Revision plan{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'revision_list' %}">← Back to Plans</a>
+<button class="btn-ghost no-print" onclick="window.print()">Print Plan</button>{% endblock %}
 {% block content %}
-<section class="panel">
-  <div style="margin-bottom:8px">
-    <span class="badge-soft {% if plan.status == 'approved' %}badge-good{% else %}badge-warn{% endif %}">{{ plan.get_status_display }}</span>
-    <span class="badge-soft">{{ plan.subject }}</span>
+<section class="panel form-section">
+  <div class="plan-toolbar">
+    <span><span class="badge-soft {% if plan.status == 'approved' %}badge-good{% else %}badge-warn{% endif %}">{{ plan.get_status_display }}</span>
+    <span class="badge-soft">{{ plan.subject.classroom }} · {{ plan.subject.name }}</span></span>
+    {% if not user.is_student %}
+    <span class="row-actions">
+      {% if plan.status == 'draft' %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve">
+        <button class="btn-primary-x" type="submit">Approve &amp; Share with Students</button></form>
+      <form method="post" data-confirm="Regenerate this draft? Current activities will be replaced from latest weak topics.">{% csrf_token %}
+        <input type="hidden" name="action" value="regenerate">
+        <button class="btn-ghost" type="submit">Regenerate Draft</button></form>
+      {% else %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="unapprove">
+        <button class="btn-ghost" type="submit">Move Back to Draft</button></form>
+      {% endif %}
+      <form method="post" data-confirm="Delete this whole revision plan?">{% csrf_token %}
+        <input type="hidden" name="action" value="delete_plan">
+        <button class="btn-ghost btn-danger-x" type="submit">Delete Plan</button></form>
+    </span>{% endif %}
   </div>
-  {% for act in plan.activities.all %}
-  <div class="list-row"><div class="list-main">
-    <div class="list-title">{{ act.title }} <span class="badge-soft">{{ act.topic.name }}</span></div>
-    <div class="list-sub">{{ act.description }}</div>
-  </div></div>
-  {% empty %}<div class="empty">No activities — generate after approving some reviews.</div>{% endfor %}
-  <p class="list-sub" style="margin-top:12px">Follow-up: give a short quiz on these topics after revision
-  to measure improvement and close the loop.</p>
+  <p class="list-sub">Don't like this plan? Edit any activity, delete activities, add your own, regenerate the draft, or delete the plan. Students see it only after you approve.</p>
 </section>
+{% for topic_name, items in groups %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">{{ topic_name }}</h3><span class="list-sub">{{ items|length }} activit{{ items|length|pluralize:"y,ies" }}</span></div>
+  {% for act in items %}
+  <div class="activity-row">
+    <div class="list-main grow">
+      <div class="list-title">{{ act.title }}</div>
+      <div class="list-sub">{{ act.description }}</div>
+    </div>
+    {% if not user.is_student %}
+    <details class="activity-edit"><summary class="btn-ghost btn-sm">Edit</summary>
+      <form method="post" action="{% url 'revision_activity_edit' act.pk %}" class="activity-form">{% csrf_token %}
+        <label class="form-label">Title</label>
+        <input class="form-control" name="title" value="{{ act.title }}" required>
+        <label class="form-label">Description</label>
+        <textarea class="form-control" name="description" rows="2">{{ act.description }}</textarea>
+        <label class="form-label">Topic</label>
+        <select class="form-select" name="topic">
+          {% for t in topics %}<option value="{{ t.pk }}" {% if t.pk == act.topic_id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+        </select>
+        <div class="row-actions">
+          <button class="btn-ghost btn-sm" type="submit">Save Changes</button>
+          <button class="btn-ghost btn-sm btn-danger-x" type="submit" name="action" value="delete"
+                  onclick="return confirm('Delete this activity?')">Delete Activity</button>
+        </div>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% empty %}<section class="panel"><div class="empty">No activities yet. Regenerate after approving some reviews, or add an activity below.</div></section>{% endfor %}
+{% if not user.is_student %}
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Add Your Own Activity</h3></div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_activity">
+    <div class="row g-3">
+      <div class="col-md-4"><label class="form-label">Topic</label>
+        <select class="form-select" name="topic">{% for t in topics %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-8"><label class="form-label">Title</label>
+        <input class="form-control" name="title" placeholder="e.g. Practice: F = ma numericals" required></div>
+      <div class="col-12"><label class="form-label">Description</label>
+        <textarea class="form-control" name="description" rows="2"></textarea></div>
+    </div>
+    <button class="btn-primary-x form-actions" type="submit">Add Activity</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

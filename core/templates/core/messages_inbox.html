@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block heading %}Messages{% endblock %}
+{% block crumb %}{% if user.is_student %}Chat with your subject teachers{% elif user.is_admin %}Chat with teachers and students{% else %}Chat with students in your classes{% endif %}{% endblock %}
+{% block content %}
+<div class="class-tabs" role="tablist" aria-label="Class">
+  <a class="class-tab {% if not selected_classroom %}is-active{% endif %}" href="?">All Classes</a>
+  {% for room in classrooms %}<a class="class-tab {% if selected_classroom == room.pk|stringformat:'s' %}is-active{% endif %}" href="?classroom={{ room.pk }}">{{ room.name }}</a>{% endfor %}
+</div>
+<section class="panel">
+  <form method="get" class="org-filter">
+    {% if selected_classroom %}<input type="hidden" name="classroom" value="{{ selected_classroom }}">{% endif %}
+    <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="form-control" name="q" value="{{ q }}" placeholder="Search person..." aria-label="Search person"></span>
+    <select class="form-select" name="subject" aria-label="Subject"><option value="">All Subjects</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
+    <button class="btn-ghost" type="submit">Filter</button>
+  </form>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Person</th><th>Class</th><th>Subject</th><th>Last Message</th><th>Unread</th><th style="text-align:right">Actions</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td title="{{ row.user.display_name }}"><span class="student-cell"><span class="avatar avatar-sm">{{ row.user.display_name|first|upper }}</span><strong>{{ row.user.display_name }}</strong><span class="inline-meta">{{ row.user.get_role_display }} · {{ row.user.username }}</span></span></td>
+      <td>{{ row.classroom|default:'—' }}</td>
+      <td>{{ row.subject.name|default:'—' }}</td>
+      <td title="{% if row.last %}{{ row.last.body }}{% endif %}">{% if row.last %}{{ row.last.body|truncatechars:60 }} <span class="inline-meta">{{ row.last.created_at|date:'d M, h:i A' }}</span>{% else %}<span class="inline-meta">No messages yet</span>{% endif %}</td>
+      <td>{% if row.unread %}<span class="badge-soft badge-bad">{{ row.unread }}</span>{% else %}—{% endif %}</td>
+      <td class="row-actions"><a class="btn-ghost btn-sm" href="{% url 'message_conversation' row.user.pk %}">Open Chat</a></td>
+    </tr>{% empty %}<tr><td colspan="6" class="empty">No one matches this class / subject / search.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

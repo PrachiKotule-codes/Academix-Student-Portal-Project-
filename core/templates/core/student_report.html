@@ -1,40 +1,50 @@
 {% extends 'base.html' %}
 {% block heading %}My Feedback &amp; Report{% endblock %}
-{% block crumb %}Teacher-approved feedback only{% endblock %}
+{% block crumb %}Homework feedback and exam results are separate — open any row for its full page{% endblock %}
 {% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Report</button>{% endblock %}
 {% block content %}
-<div class="dash-grid">
-  <div class="stack">
-  {% for s in released %}
-  <section class="panel">
-    <div class="panel-head">
-      <h3 class="section-title">{{ s.assessment.title }}</h3>
-      <span>
-        <span class="badge-soft {% if s.assessment.is_exam %}badge-exam{% endif %}">{{ s.assessment.get_type_display }}</span>
-        {% if s.assessment.is_exam %}<span class="badge-soft badge-good">{{ s.total_final_marks }}/{{ s.assessment.total_marks }} · {{ s.percentage }}%</span>{% endif %}
-      </span>
-    </div>
-    {% for a in s.answers.all %}
-    <div class="list-row"><div class="list-main" style="flex:1">
-      <div class="list-title">Q{{ forloop.counter }}. {{ a.question.text }}
-        <span class="badge-soft">{{ a.get_final_level_display }}</span>
-        {% if s.assessment.is_exam %}<span class="badge-soft">{{ a.final_marks }}/{{ a.question.max_marks }}</span>{% endif %}</div>
-      <p style="margin:4px 0 0">{{ a.final_feedback }}</p>
-    </div></div>
-    {% endfor %}
-  </section>
-  {% empty %}<section class="panel"><div class="empty">No released feedback yet.</div></section>{% endfor %}
-  </div>
-  <section class="panel">
-    <div class="panel-head"><h3 class="section-title">My Topic Strengths</h3></div>
-    {% for r in topic_rows %}
-    <div class="list-row"><div class="list-main" style="flex:1">
-      <div style="display:flex;justify-content:space-between;gap:12px">
-        <span class="list-title">{{ r.topic.name }} <span class="list-sub">{{ r.topic.subject.name }}</span></span>
-        <span class="list-sub">{{ r.strength }}% strong</span></div>
-      <div class="progress"><div class="progress-bar" style="width:{{ r.strength }}%"></div></div>
-    </div></div>
-    {% empty %}<div class="empty">Your topic report appears after teacher releases feedback.</div>{% endfor %}
-  </section>
-</div>
+<div class="alert alert-info">Your teacher writes feedback after checking the AI suggestion.
+Homework = review + analysis, <strong>no marks</strong>. Exams = <strong>marks + detailed analysis</strong>.</div>
+
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Homework Feedback</h3></div>
+  {% for key, items in homework_groups %}
+  <h4 class="group-heading">{{ key.0 }} · {{ key.1 }}</h4>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Homework</th><th>Submitted</th><th>Level Summary</th><th>Action</th></tr></thead>
+    <tbody>{% for s in items %}<tr>
+      <td><strong>{{ s.assessment.title }}</strong></td>
+      <td>{{ s.submitted_at|date:'d M Y'|default:'—' }}</td>
+      <td><span class="heat-chip heat-{{ s.level_overall }}">{{ s.level_label }}</span> <span class="inline-meta">{{ s.level_summary }} questions</span></td>
+      <td><a class="btn-ghost btn-sm" href="{% url 'feedback_detail' s.pk %}">View Feedback</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% empty %}<div class="empty">No homework feedback released yet.</div>{% endfor %}
+</section>
+
+<section class="panel form-section">
+  <div class="panel-head"><h3 class="section-title">Exam Results</h3></div>
+  {% for key, items in exam_groups %}
+  <h4 class="group-heading">{{ key.0 }} · {{ key.1 }}</h4>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Exam</th><th>Submitted</th><th>Marks</th><th>Percentage</th><th>Action</th></tr></thead>
+    <tbody>{% for s in items %}<tr>
+      <td><strong>{{ s.assessment.title }}</strong></td>
+      <td>{{ s.submitted_at|date:'d M Y'|default:'—' }}</td>
+      <td><strong>{{ s.total_final_marks }} / {{ s.assessment.total_marks }}</strong></td>
+      <td>{{ s.percentage }}%</td>
+      <td><a class="btn-ghost btn-sm" href="{% url 'feedback_detail' s.pk %}">View Result &amp; Analysis</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% empty %}<div class="empty">No exam results released yet.</div>{% endfor %}
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">My Topic Strength</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Subject · Topic</th><th>Answers</th><th>Strength</th><th>Status</th></tr></thead>
+    <tbody>{% for r in topic_rows %}<tr>
+      <td><strong>{{ r.topic.subject.name }} · {{ r.topic.name }}</strong></td><td>{{ r.answers }}</td>
+      <td style="min-width:180px"><div class="gap-bar gap-bar-steel"><span style="width:{{ r.strength }}%"></span></div><span class="list-sub">{{ r.strength }}% strong</span></td>
+      <td>{% if r.weak %}<span class="badge-soft badge-warn">Revise</span>{% else %}<span class="badge-soft badge-good">Strong</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4" class="empty">Topic report appears after teacher releases feedback.</td></tr>{% endfor %}</tbody></table></div>
+</section>
 {% endblock %}

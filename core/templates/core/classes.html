@@ -3,8 +3,13 @@
 {% block crumb %}Master data for your school{% endblock %}
 {% block page_actions %}<a class="btn-ghost" href="/admin/">Admin Panel</a>{% endblock %}
 {% block content %}
-<div class="grid-3 stagger">
-{% for s in subjects %}<section class="panel mini-card">
+<div class="toolbar no-print">
+  <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input class="form-control" type="search" name="q" data-search-input data-target="#class-cards"
+    placeholder="Search subjects, classes, teachers or topics..." aria-label="Search classes and subjects"></span>
+</div>
+<div class="grid-3 stagger" id="class-cards">
+{% for s in subjects %}<section class="panel mini-card" data-search-item>
   <h5>{{ s.name }}</h5>
   <p class="list-sub">Class {{ s.classroom }} · Teacher {{ s.teacher.display_name }}</p>
   <div style="margin:8px 0">
@@ -15,5 +20,6 @@
 </section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">
   No subjects yet. Create classes, subjects and topics in the <a href="/admin/">Admin Panel</a>,
   or run <code>python manage.py seed_demo</code>.</div></section>{% endfor %}
+<section class="panel" style="grid-column:1/-1" data-search-empty hidden><div class="empty">No subjects match your search.</div></section>
 </div>
 {% endblock %}

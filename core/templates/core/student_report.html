@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block heading %}My Feedback &amp; Report{% endblock %}
+{% block crumb %}Teacher-approved feedback only{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Report</button>{% endblock %}
+{% block content %}
+<div class="dash-grid">
+  <div class="stack">
+  {% for s in released %}
+  <section class="panel">
+    <div class="panel-head">
+      <h3 class="section-title">{{ s.assessment.title }}</h3>
+      <span>
+        <span class="badge-soft {% if s.assessment.is_exam %}badge-exam{% endif %}">{{ s.assessment.get_type_display }}</span>
+        {% if s.assessment.is_exam %}<span class="badge-soft badge-good">{{ s.total_final_marks }}/{{ s.assessment.total_marks }} · {{ s.percentage }}%</span>{% endif %}
+      </span>
+    </div>
+    {% for a in s.answers.all %}
+    <div class="list-row"><div class="list-main" style="flex:1">
+      <div class="list-title">Q{{ forloop.counter }}. {{ a.question.text }}
+        <span class="badge-soft">{{ a.get_final_level_display }}</span>
+        {% if s.assessment.is_exam %}<span class="badge-soft">{{ a.final_marks }}/{{ a.question.max_marks }}</span>{% endif %}</div>
+      <p style="margin:4px 0 0">{{ a.final_feedback }}</p>
+    </div></div>
+    {% endfor %}
+  </section>
+  {% empty %}<section class="panel"><div class="empty">No released feedback yet.</div></section>{% endfor %}
+  </div>
+  <section class="panel">
+    <div class="panel-head"><h3 class="section-title">My Topic Strengths</h3></div>
+    {% for r in topic_rows %}
+    <div class="list-row"><div class="list-main" style="flex:1">
+      <div style="display:flex;justify-content:space-between;gap:12px">
+        <span class="list-title">{{ r.topic.name }} <span class="list-sub">{{ r.topic.subject.name }}</span></span>
+        <span class="list-sub">{{ r.strength }}% strong</span></div>
+      <div class="progress"><div class="progress-bar" style="width:{{ r.strength }}%"></div></div>
+    </div></div>
+    {% empty %}<div class="empty">Your topic report appears after teacher releases feedback.</div>{% endfor %}
+  </section>
+</div>
+{% endblock %}

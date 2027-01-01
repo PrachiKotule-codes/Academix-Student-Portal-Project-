@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block heading %}Revision Planner{% endblock %}
+{% block crumb %}Targeted revision from approved learning gaps{% endblock %}
+{% block content %}
+<section class="panel" style="margin-bottom:16px">
+  <div class="panel-head"><h3 class="section-title">Generate a Plan from Weak Topics</h3></div>
+  <form method="post" action="{% url 'revision_generate' %}" class="toolbar" style="margin:0">{% csrf_token %}
+    <select class="form-select" name="subject" aria-label="Subject">
+      {% for s in subjects %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select>
+    <button class="btn-primary-x" type="submit">Generate Draft Plan</button>
+  </form>
+  <p class="list-sub" style="margin-top:10px">Python ranks weak topics from approved answers; you edit and approve before students see it.</p>
+</section>
+<section class="panel">
+  <div class="toolbar">
+    <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="form-control" name="q" placeholder="Search plan or subject..." aria-label="Search revision plans"></span>
+  </div>
+  <div class="table-wrap"><table class="table-x" data-filter-table>
+    <thead><tr><th>Plan</th><th>Subject</th><th>Status</th><th class="num">Activities</th><th></th></tr></thead>
+    <tbody>{% for p in plans %}<tr><td>{{ p.title }}</td><td>{{ p.subject }}</td>
+      <td><span class="badge-soft {% if p.status == 'approved' %}badge-good{% else %}badge-warn{% endif %}">{{ p.get_status_display }}</span></td>
+      <td class="num">{{ p.activities.count }}</td>
+      <td style="text-align:right"><a class="btn-ghost btn-sm" href="{% url 'revision_detail' p.pk %}">Open</a></td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">No revision plans yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

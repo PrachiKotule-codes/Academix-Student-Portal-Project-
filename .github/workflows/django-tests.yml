@@ -1,0 +1,23 @@
+name: Academix Tests
+
+# Run on main and on pull requests into main, where the full project
+# (backend + frontend together) exists. Feature branches alone hold
+# only one half of the project, so testing them alone would fail.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: pip install -r requirements.txt
+      - name: Run tests
+        run: python manage.py test core

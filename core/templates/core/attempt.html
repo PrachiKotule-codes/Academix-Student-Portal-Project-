@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block heading %}{{ assessment.title }}{% endblock %}
+{% block crumb %}{{ assessment.get_type_display }} · {{ assessment.subject }}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+{% for q in questions %}
+<section class="panel" style="margin-bottom:16px">
+  <strong>Q{{ forloop.counter }}.</strong> {{ q.text }}
+  <span class="badge-soft">{{ q.topic.name }}</span>
+  {% if assessment.is_exam %}<span class="badge-soft badge-exam">{{ q.max_marks }} marks</span>{% endif %}
+  <textarea class="form-control mt-3" rows="5" name="ans_{{ q.id }}" id="ans_{{ q.id }}"
+    data-word-count placeholder="Write your answer here..."
+    aria-label="Answer for question {{ forloop.counter }}">{% for id, text in existing.items %}{% if id == q.id %}{{ text }}{% endif %}{% endfor %}</textarea>
+  <p class="word-count list-sub" data-word-count-for="ans_{{ q.id }}" style="margin-top:6px">0 words</p>
+</section>
+{% endfor %}
+<section class="panel" style="margin-bottom:16px"><div class="panel-head"><h3 class="section-title">Upload a Typed PDF (Optional, Max 5 MB)</h3></div>
+  <input class="form-control" type="file" name="pdf" accept="application/pdf">
+  <p class="list-sub" style="margin-top:8px">Text is extracted automatically for teacher review.</p>
+</section>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn-ghost" type="submit" name="action" value="draft">Save Draft</button>
+<button class="btn-primary-x" type="submit" name="action" value="submit"
+  onclick="return confirm('Submit finally? Answers will be locked.')">Submit Finally</button></div>
+</form>
+{% endblock %}

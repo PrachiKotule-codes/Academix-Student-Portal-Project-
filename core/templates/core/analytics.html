@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block heading %}Class Pulse{% endblock %}
+{% block crumb %}Learning gaps, common mistakes and heatmap{% endblock %}
+{% block page_actions %}<button class="btn-ghost no-print" onclick="window.print()">Print Analytics</button>{% endblock %}
+{% block content %}
+<div class="toolbar"><form method="get">
+  <select class="form-select" name="subject" aria-label="Subject">
+    {% for s in subjects %}<option value="{{ s.pk }}" {% if subject.pk == s.pk %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select><button class="btn-ghost" type="submit">View</button>
+</form></div>
+{% if subject %}
+<div class="dash-grid">
+  <section class="panel">
+    <div class="panel-head"><h3 class="section-title">Students Needing Support per Topic</h3></div>
+    <div>{% for r in stats %}
+      <div class="bar-row"><span class="bar-label">{{ r.topic.name }}</span>
+        <span class="bar-track"><span class="bar-fill {% if r.is_class_gap %}gap{% endif %}" style="display:block;width:{{ r.weak_percent }}%"></span></span>
+        <span class="bar-val">{{ r.weak_percent }}%</span></div>
+      {% empty %}<div class="empty">Approve some reviews to see analytics.</div>{% endfor %}</div>
+    <div class="table-wrap" style="margin-top:12px"><table class="table-x"><thead><tr><th>Topic</th><th class="num">Answers</th><th class="num">Weak Students</th><th class="num">Weak %</th><th></th></tr></thead>
+    <tbody>{% for r in stats %}<tr><td>{{ r.topic.name }}</td><td class="num">{{ r.answers }}</td>
+      <td class="num">{{ r.weak_students }}/{{ r.students }}</td><td class="num">{{ r.weak_percent }}%</td>
+      <td>{% if r.is_class_gap %}<span class="badge-soft badge-bad">Class gap</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">Approve some reviews to see analytics.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h3 class="section-title">Common Mistakes</h3></div>
+    {% for mistake, count in mistakes %}<div class="list-row">
+      <div class="list-main list-title">{{ mistake }}</div><span class="badge-soft">{{ count }} answer(s)</span></div>
+    {% empty %}<div class="empty">No patterns yet.</div>{% endfor %}
+    <form method="post" action="{% url 'revision_generate' %}" style="margin-top:14px">{% csrf_token %}
+      <input type="hidden" name="subject" value="{{ subject.pk }}">
+      <button class="btn-primary-x" type="submit">Generate Revision Plan</button>
+    </form>
+  </section>
+</div>
+<section class="panel" style="margin-top:16px">
+    <div class="panel-head"><h3 class="section-title">Student x Topic Heatmap</h3></div>
+    <div class="table-wrap"><table class="table-x">
+      <thead><tr><th>Student</th>{% for t in heatmap_topics %}<th>{{ t.name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in heatmap_rows %}<tr><td>{{ row.student.display_name }}</td>
+        {% for cell in row.cells %}<td><div class="heat heat-{{ cell.level|default:'none' }}">{{ cell.label }}</div></td>{% endfor %}
+      </tr>{% endfor %}</tbody></table></div>
+    <p class="list-sub" style="margin-top:10px">OK = Understood · Partial · Weak = Not Understood · – = no approved answer yet.
+    Missing work is never counted as a wrong answer.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block heading %}Resources Library{% endblock %}
+{% block crumb %}Notes, summaries and study material{% endblock %}
+{% block content %}
+<div class="toolbar"><form method="get" class="grow">
+  <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Search by title, subject or topic..."></span>
+  <button class="btn-ghost" type="submit">Search</button></form></div>
+<div class="filter-chips no-print" role="group" aria-label="Filter resources by type">
+  <button type="button" class="filter-chip is-active" data-filter-chip data-target="#resource-grid" data-filter="all" aria-pressed="true">All</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="notes" aria-pressed="false">Notes</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="summary" aria-pressed="false">Summary</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="worksheet" aria-pressed="false">Worksheet</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="practice" aria-pressed="false">Practice Questions</button>
+  <button type="button" class="filter-chip" data-filter-chip data-target="#resource-grid" data-filter="link" aria-pressed="false">Link</button>
+</div>
+<div class="grid-3 stagger" id="resource-grid">
+{% for r in resources %}<section class="panel mini-card" data-filter-item="{{ r.type }}">
+  <span class="badge-soft">{{ r.get_type_display }}</span>
+  <h5 class="mt-2">{{ r.title }}</h5>
+  <p class="list-sub">{{ r.subject }}{% if r.topic %} · {{ r.topic.name }}{% endif %}</p>
+  <p>{{ r.description }}</p>
+  {% if r.link %}<a class="btn-ghost btn-sm" href="{{ r.link }}" target="_blank" rel="noopener">Open Link</a>{% endif %}
+  {% if r.file %}<a class="btn-ghost btn-sm" href="{{ r.file.url }}">Download</a>{% endif %}
+</section>{% empty %}<section class="panel" style="grid-column:1/-1"><div class="empty">No resources found.</div></section>{% endfor %}
+<section class="panel" style="grid-column:1/-1" data-filter-empty hidden><div class="empty">No resources of this type yet.</div></section>
+</div>
+{% if form %}
+<section class="panel" style="margin-top:16px"><div class="panel-head"><h3 class="section-title">Add Study Material</h3></div>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Title</label>{{ form.title }}</div>
+    <div class="col-md-3"><label class="form-label">Type</label>{{ form.type }}</div>
+    <div class="col-md-3"><label class="form-label">Subject</label>{{ form.subject }}</div>
+    <div class="col-md-4"><label class="form-label">Topic</label>{{ form.topic }}</div>
+    <div class="col-md-4"><label class="form-label">Link</label>{{ form.link }}</div>
+    <div class="col-md-4"><label class="form-label">File</label>{{ form.file }}</div>
+    <div class="col-12"><label class="form-label">Description</label>{{ form.description }}</div>
+  </div>
+  <button class="btn-primary-x" style="margin-top:14px" type="submit">Add Resource</button>
+</form></section>
+{% endif %}
+{% endblock %}

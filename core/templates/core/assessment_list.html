@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block heading %}{% if type == 'exam' %}Exams{% else %}Homework{% endif %}{% endblock %}
+{% block crumb %}{% if type == 'exam' %}Exams · marks + reports + analysis{% else %}Homework · review + analysis, no marks{% endif %}{% endblock %}
+{% block page_actions %}{% if not user.is_student %}
+<a class="btn-primary-x" href="{% if type == 'exam' %}{% url 'exam_create' %}{% else %}{% url 'homework_create' %}{% endif %}">
+<svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Create {{ type|title }}</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <form method="get" class="grow">
+      <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search title or subject..." aria-label="Search homework and exams"></span>
+      <button class="btn-ghost" type="submit">Search</button>
+    </form>
+  </div>
+  <div class="table-wrap"><table class="table-x" data-filter-table>
+    <thead><tr><th>Title</th><th>Subject</th><th>Due Date</th>
+    {% if type == 'exam' %}<th class="num">Total Marks</th>{% endif %}<th>Status</th><th></th></tr></thead>
+    <tbody>{% for a in assessments %}<tr>
+      <td><a href="{% url 'assessment_detail' a.pk %}">{{ a.title }}</a></td>
+      <td>{{ a.subject }}</td><td>{{ a.due_date|date:'d M Y'|default:'—' }}</td>
+      {% if type == 'exam' %}<td class="num">{{ a.total_marks }}</td>{% endif %}
+      <td>{% if user.is_student %}
+            {% for id, sub in my_status.items %}{% if id == a.id %}
+              <span class="badge-soft">{{ sub.get_status_display }}</span>{% endif %}{% endfor %}
+          {% else %}<span class="badge-soft {% if a.status == 'published' %}badge-good{% else %}badge-warn{% endif %}">{{ a.get_status_display }}</span>{% endif %}</td>
+      <td style="text-align:right"><a class="btn-ghost btn-sm" href="{% url 'assessment_detail' a.pk %}">Open</a></td>
+    </tr>{% empty %}<tr><td colspan="6" class="empty">Nothing here yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

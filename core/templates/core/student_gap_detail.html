@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block heading %}Student Gap Analysis{% endblock %}
+{% block crumb %}{{ student.display_name }} · Class {{ student.classroom }}{% if subject %} · {{ subject }}{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'analytics' %}{% if subject %}?subject={{ subject.pk }}{% endif %}">← Back to Class Pulse</a>
+<a class="btn-ghost" href="{% url 'student_profile' student.pk %}">Student Profile</a>
+<a class="btn-primary-x" href="{% url 'message_conversation' student.pk %}">Message Student</a>{% endblock %}
+{% block content %}
+<div class="class-tabs">
+  {% for s in subjects %}<a class="class-tab {% if subject.pk == s.pk %}is-active{% endif %}" href="?subject={{ s.pk }}">{{ s.classroom }} · {{ s.name }}</a>{% endfor %}
+</div>
+<div class="kpi-grid kpi-grid-3 stagger">
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Student</div><div class="kpi-num kpi-topic">{{ student.display_name }}</div><div class="kpi-sub">Class {{ student.classroom }} · {{ student.username }}</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Weak Topics</div><div class="kpi-num">{{ weak_topics|length }}</div><div class="kpi-sub">{% for r in weak_topics %}{{ r.topic.name }}{% if not forloop.last %}, {% endif %}{% empty %}None in released work{% endfor %}</div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Revision Suggestion</div><p>{{ suggestion }}</p><div class="kpi-sub"><a href="{% url 'revision_list' %}">Open Revision Planner</a></div></div></div>
+</div>
+<div class="dash-grid-even">
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Topic-wise Gap</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Topic</th><th>Answers</th><th>Strength</th><th>Status</th></tr></thead>
+    <tbody>{% for r in topic_rows %}<tr>
+      <td><strong>{{ r.topic.name }}</strong><div class="list-sub">{{ r.topic.subject }}</div></td>
+      <td>{{ r.answers }}</td>
+      <td style="min-width:160px"><div class="gap-bar {% if r.weak %}is-gap{% endif %}"><span style="width:{{ r.strength }}%"></span></div><span class="list-sub">{{ r.strength }}% strong</span></td>
+      <td>{% if r.weak %}<span class="badge-soft badge-bad">Needs support</span>{% else %}<span class="badge-soft badge-good">Understood</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4" class="empty">No released answers for this subject yet.</td></tr>{% endfor %}</tbody></table></div>
+  <h4 class="mini-title" style="margin-top:16px">Repeated Mistakes</h4>
+  {% for mistake, count in mistakes %}<div class="list-row"><span class="list-title">{{ mistake }}</span><span class="badge-soft">{{ count }} times</span></div>
+  {% empty %}<div class="empty">No repeated mistake pattern.</div>{% endfor %}
+</section>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Submissions</h3></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Marks</th><th>Action</th></tr></thead>
+    <tbody>{% for s in submissions %}<tr>
+      <td><strong>{{ s.assessment.title }}</strong><div class="list-sub">{{ s.submitted_at|date:'d M Y' }}</div></td>
+      <td>{{ s.assessment.get_type_display }}</td><td>{{ s.get_status_display }}</td>
+      <td>{% if s.assessment.is_exam and s.status == 'released' %}{{ s.total_final_marks }}/{{ s.assessment.total_marks }}{% else %}—{% endif %}</td>
+      <td>{% if s.status == 'released' %}<a class="btn-ghost btn-sm" href="{% url 'feedback_detail' s.pk %}">View Analysis</a>{% else %}<a class="btn-ghost btn-sm" href="{% url 'review' s.pk %}">Review</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="5" class="empty">No submissions yet.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+</div>
+{% endblock %}

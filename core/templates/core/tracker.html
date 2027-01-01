@@ -1,31 +1,38 @@
 {% extends 'base.html' %}
 {% block heading %}Submission Tracker{% endblock %}
-{% block crumb %}Track, evaluate and approve student submissions{% endblock %}
+{% block crumb %}Subject → Lesson · choose, then review students{% endblock %}
 {% block content %}
-<section class="panel">
-  <div class="toolbar">
-    <form method="get" class="grow">
-      <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="form-control" name="q" value="{{ q }}" placeholder="Search student or title..." aria-label="Search submissions"></span>
-      <select class="form-select" name="status" aria-label="Status">
-        <option value="">All statuses</option>
-        {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select>
-      <button class="btn-ghost" type="submit">Filter</button>
-    </form>
-  </div>
-  <div class="table-wrap"><table class="table-x" data-filter-table>
-    <thead><tr><th>Student</th><th>Assessment</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
-    <tbody>{% for s in submissions %}<tr>
-      <td>{{ s.student.display_name }}</td>
-      <td><a href="{% url 'assessment_detail' s.assessment.pk %}">{{ s.assessment.title }}</a>
-          <div class="list-sub">{{ s.assessment.subject }}</div></td>
-      <td><span class="badge-soft {% if s.assessment.is_exam %}badge-exam{% endif %}">{{ s.assessment.get_type_display }}</span></td>
-      <td><span class="badge-soft">{{ s.get_status_display }}</span>
-          {% if s.is_late %}<span class="badge-soft badge-bad">Late</span>{% endif %}</td>
-      <td>{{ s.submitted_at|date:'d M, h:i A'|default:'—' }}</td>
-      <td style="text-align:right">{% if s.status != 'draft' %}<a class="btn-ghost btn-sm" href="{% url 'review' s.pk %}">Review</a>{% endif %}</td>
-    </tr>{% empty %}<tr><td colspan="6" class="empty">No submissions match.</td></tr>{% endfor %}
-    </tbody></table></div>
+<div class="class-tabs" role="tablist" aria-label="Type">
+  <a class="class-tab {% if type == 'homework' %}is-active{% endif %}" href="?type=homework{% if selected_classroom %}&classroom={{ selected_classroom }}{% endif %}">Homework Submissions</a>
+  <a class="class-tab {% if type == 'exam' %}is-active{% endif %}" href="?type=exam{% if selected_classroom %}&classroom={{ selected_classroom }}{% endif %}">Exam Submissions</a>
+  <span style="width:12px"></span>
+  <a class="class-tab {% if not selected_classroom %}is-active{% endif %}" href="?type={{ type }}">All Classes</a>
+  {% for room in classrooms %}<a class="class-tab {% if selected_classroom == room.pk|stringformat:'s' %}is-active{% endif %}" href="?type={{ type }}&classroom={{ room.pk }}">{{ room.name }}</a>{% endfor %}
+</div>
+{% if recent_rows %}<div class="recent-strip"><span class="recent-label">Recent</span>{% for row in recent_rows %}<a class="recent-item" href="{% url 'assessment_submissions' row.assessment.pk %}"><strong>{{ row.assessment.title }}</strong><span class="inline-meta">{{ row.assessment.subject.classroom }} · {{ row.assessment.subject.name }}</span>{% if row.waiting %}<span class="badge-soft badge-warn">{{ row.waiting }} waiting</span>{% endif %}</a>{% endfor %}</div>{% endif %}
+<section class="panel"><form method="get" class="org-filter" style="margin-bottom:0">
+  <input type="hidden" name="type" value="{{ type }}">
+  {% if selected_classroom %}<input type="hidden" name="classroom" value="{{ selected_classroom }}">{% endif %}
+  <span class="search-field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="form-control" name="q" value="{{ q }}" placeholder="Search {{ type }} title..." aria-label="Search"></span>
+  <select class="form-select" name="subject" aria-label="Subject"><option value="">All Subjects</option>{% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.classroom }} · {{ s.name }}</option>{% endfor %}</select>
+  <button class="btn-ghost" type="submit">Filter</button>
+</form></section>
+<div style="height:12px"></div>
+{% for block in grouped %}
+<section class="panel subject-block">
+  <div class="subject-head"><span class="subject-name">{{ block.subject.name }}</span><span class="subject-meta">{{ block.subject.classroom }} · {{ block.count }} {{ type }}</span></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>{{ type|title }}</th><th>Due</th><th>Submitted</th><th>Waiting</th><th>Released</th><th style="text-align:right">Actions</th></tr></thead>
+    <tbody>{% for lesson in block.lessons %}
+      <tr class="lesson-head"><td colspan="6"><span class="lesson-no">{{ lesson.number }}</span>{{ lesson.name }} <span class="inline-meta">· {{ lesson.rows|length }}</span></td></tr>
+      {% for row in lesson.rows %}{% with a=row.assessment %}<tr>
+        <td title="{{ a.title }}"><a href="{% url 'assessment_submissions' a.pk %}"><strong>{{ a.title }}</strong></a></td>
+        <td>{{ a.due_date|date:'d M Y'|default:'—' }}</td>
+        <td>{{ row.submitted }} / {{ row.class_total }}</td>
+        <td>{% if row.waiting %}<span class="badge-soft badge-warn">{{ row.waiting }}</span>{% else %}0{% endif %}</td>
+        <td>{{ row.released }}</td>
+        <td class="row-actions"><a class="btn-ghost btn-sm" href="{% url 'assessment_submissions' a.pk %}">View Submissions</a></td>
+      </tr>{% endwith %}{% endfor %}{% endfor %}</tbody></table></div>
 </section>
+{% empty %}<section class="panel"><div class="empty">No {{ type }} submissions for this selection.</div></section>{% endfor %}
 {% endblock %}

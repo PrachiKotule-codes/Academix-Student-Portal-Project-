@@ -64,7 +64,9 @@ def heatmap(subject):
                   'label': {'understood': 'OK', 'partial': 'Partial',
                             'not_understood': 'Weak'}.get(worst.get((s.id, t.id), ''), '-')}
                  for t in topics]
-        rows.append({'student': s, 'cells': cells})
+        weak_count = sum(1 for c in cells if c['level'] in WEAK_LEVELS)
+        rows.append({'student': s, 'cells': cells, 'weak_count': weak_count,
+                     'classroom': subject.classroom})
     return topics, rows
 
 

@@ -4,3 +4,7 @@
 Django>=5.2,<5.3        # main web framework
 pypdf>=5.0,<7.0         # to read text from PDF files submitted by students
 python-docx>=1.1,<2.0   # to read Word (.docx) files
+whitenoise>=6.6,<7.0    # serves static files in deployment
+gunicorn>=22.0,<24.0    # production server (deployment only)
+django-storages[s3]>=1.14,<2.0  # S3-compatible blob storage for uploads (deployment)
+django-storages[azure]>=1.14,<2.0  # Azure Blob alternative (deployment)

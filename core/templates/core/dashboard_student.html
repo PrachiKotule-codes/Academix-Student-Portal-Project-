@@ -1,104 +1,58 @@
 {% extends 'base.html' %}
 {% block heading %}Dashboard{% endblock %}
-{% block crumb %}Welcome back, {{ user.display_name }}{% if user.classroom %} · Class {{ user.classroom }}{% endif %}{% endblock %}
-{% block page_actions %}
-  <a class="btn-ghost" href="{% url 'doubts' %}">Ask a Doubt</a>
-  <a class="btn-primary-x" href="{% url 'homework_list' %}">Continue Homework</a>
-{% endblock %}
+{% block crumb %}{% if user.classroom %}Class {{ user.classroom }} · {% endif %}Your work, feedback and revision{% endblock %}
+{% block page_actions %}<a class="btn-ghost" href="{% url 'doubts' %}">Ask a Doubt</a>
+<a class="btn-primary-x" href="{% url 'homework_list' %}">Continue Homework</a>{% endblock %}
 {% block content %}
 <div class="kpi-grid kpi-grid-5 stagger">
-  <div class="kpi-card">
-    <span class="kpi-icon"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/><path d="M12.5 8H16"/><path d="M12.5 12H16"/></svg></span>
-    <div class="kpi-body"><div class="kpi-label">Due</div>
-      <div class="kpi-num" data-count="{{ due_count }}">0</div>
-      <div class="kpi-sub"><a href="{% url 'homework_list' %}">View Homework</a></div></div>
-  </div>
-  <div class="kpi-card">
-    <span class="kpi-icon tint-green"><svg viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
-    <div class="kpi-body"><div class="kpi-label">Submitted</div>
-      <div class="kpi-num" data-count="{{ submitted_count }}">0</div>
-      <div class="kpi-sub">All assessments</div></div>
-  </div>
-  <div class="kpi-card">
-    <span class="kpi-icon tint-purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-2 7 5.5-3 5.5 3-2-7"/></svg></span>
-    <div class="kpi-body"><div class="kpi-label">Feedback Received</div>
-      <div class="kpi-num" data-count="{{ feedback_count }}">0</div>
-      <div class="kpi-sub"><a href="{% url 'student_report' %}">View Feedback</a></div></div>
-  </div>
-  <div class="kpi-card">
-    <span class="kpi-icon tint-navy"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>
-    <div class="kpi-body"><div class="kpi-label">Exam Average</div>
-      <div class="kpi-num">{% if exam_average != None %}{{ exam_average }}%{% else %}—{% endif %}</div>
-      <div class="kpi-sub"><a href="{% url 'exam_list' %}">View Exams</a></div></div>
-  </div>
-  <div class="kpi-card">
-    <span class="kpi-icon tint-amber"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></span>
-    <div class="kpi-body"><div class="kpi-label">Revision Pending</div>
-      <div class="kpi-num" data-count="{{ revision_pending }}">0</div>
-      <div class="kpi-sub"><a href="{% url 'revision_list' %}">View Tasks</a></div></div>
-  </div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Work Due</div><div class="kpi-num">{{ due_count }}</div><div class="kpi-sub"><a href="{% url 'homework_list' %}">View Homework</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Feedback Received</div><div class="kpi-num">{{ feedback_count }}</div><div class="kpi-sub"><a href="{% url 'student_report' %}">My Feedback</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Exam Average</div><div class="kpi-num">{% if exam_average != None %}{{ exam_average }}%{% else %}—{% endif %}</div><div class="kpi-sub"><a href="{% url 'exam_list' %}">My Exams</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Revision Pending</div><div class="kpi-num">{{ revision_pending }}</div><div class="kpi-sub"><a href="{% url 'revision_list' %}">View Tasks</a></div></div></div>
+  <div class="kpi-card"><div class="kpi-body"><div class="kpi-label">Unread Messages</div><div class="kpi-num">{{ unread_messages }}</div><div class="kpi-sub"><a href="{% url 'messages_inbox' %}">Messages</a></div></div></div>
 </div>
-
-<div class="dash-grid-even">
-  <div class="stack">
-    <section class="panel">
-      <div class="panel-head"><h3 class="section-title">Upcoming Deadlines</h3>
-        <a class="panel-link" href="{% url 'homework_list' %}">View all</a></div>
-      {% for d in deadlines|slice:":4" %}
-      <div class="list-row">
-        <div class="list-main">
-          <div class="list-title"><a href="{% url 'assessment_detail' d.assessment.pk %}">{{ d.assessment.title }}</a></div>
-          <div class="list-sub">{{ d.assessment.subject }}{% if d.assessment.due_date %} · due {{ d.assessment.due_date|date:'d M, h:i A' }}{% endif %}</div>
-        </div>
-        <span class="badge-soft {% if d.assessment.is_exam %}badge-exam{% endif %}">{{ d.assessment.get_type_display }}</span>
-      </div>
-      {% empty %}<div class="empty">Nothing due. Great job.</div>{% endfor %}
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h3 class="section-title">Latest Feedback</h3>
-        <a class="panel-link" href="{% url 'student_report' %}">My report</a></div>
-      {% for s in latest_feedback %}
-      <div class="list-row">
-        <div class="list-main">
-          <div class="list-title"><a href="{% url 'student_report' %}">{{ s.assessment.title }}</a></div>
-          <div class="list-sub">{{ s.assessment.get_type_display }}{% if s.assessment.is_exam %} · {{ s.total_final_marks }}/{{ s.assessment.total_marks }} ({{ s.percentage }}%){% endif %}</div>
-        </div>
-        <span class="badge-soft badge-good">Released</span>
-      </div>
-      {% empty %}<div class="empty">Feedback appears here after your teacher releases it.</div>{% endfor %}
-    </section>
-  </div>
-
-  <div class="stack">
-    <section class="panel">
-      <div class="panel-head"><h3 class="section-title">Topics to Improve</h3></div>
-      {% for r in weak_topics %}
-      <div class="list-row"><div class="list-main" style="flex:1">
-        <div style="display:flex;justify-content:space-between;gap:12px">
-          <span class="list-title">{{ r.topic.name }}</span>
-          <span class="list-sub">{{ r.strength }}% strong</span></div>
-        <div class="progress"><div class="progress-bar" style="width:{{ r.strength }}%"></div></div>
-      </div></div>
-      {% empty %}<div class="empty">No weak topics identified yet.</div>{% endfor %}
-      {% for r in strong_topics|slice:":2" %}
-      <div class="list-row"><div class="list-main list-title">{{ r.topic.name }}</div>
-        <span class="badge-soft badge-good">Strong</span></div>
-      {% endfor %}
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h3 class="section-title">Exam Results</h3>
-        <a class="panel-link" href="{% url 'resources' %}">Study material</a></div>
-      {% for s in exam_results|slice:":3" %}
-      <div class="list-row"><div class="list-main list-title">{{ s.assessment.title }}</div>
-        <strong>{{ s.total_final_marks }}/{{ s.assessment.total_marks }} · {{ s.percentage }}%</strong></div>
-      {% empty %}<div class="empty">No exam results released yet.</div>{% endfor %}
-      {% for r in resources|slice:":2" %}
-      <div class="list-row"><div class="list-main">
-        <div class="list-title">{{ r.title }}</div>
-        <div class="list-sub">{{ r.subject }}</div></div>
-        <span class="badge-soft">{{ r.get_type_display }}</span></div>
-      {% endfor %}
-    </section>
-  </div>
+<div class="dash-grid-even dash-balanced">
+<div class="stack">
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Upcoming Deadlines</h3><a class="panel-link" href="{% url 'homework_list' %}">View all</a></div>
+  <div class="table-wrap"><table class="table-x erp-table">
+    <thead><tr><th>Title</th><th>Type</th><th>Subject</th><th>Due</th><th>Action</th></tr></thead>
+    <tbody>{% for d in deadlines %}<tr>
+      <td><strong>{{ d.assessment.title }}</strong></td>
+      <td><span class="badge-soft {% if d.assessment.is_exam %}badge-exam{% endif %}">{{ d.assessment.get_type_display }}</span></td>
+      <td>{{ d.assessment.subject.name }}</td>
+      <td>{{ d.assessment.due_date|date:'d M'|default:'—' }}</td>
+      <td><a class="btn-ghost btn-sm" href="{% url 'attempt' d.assessment.pk %}">Start</a></td>
+    </tr>{% empty %}<tr><td colspan="5" class="empty">Nothing due. Great job.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Topics to Improve</h3><a class="panel-link" href="{% url 'revision_list' %}">Revision Tasks</a></div>
+  {% for r in weak_topics %}<div class="gap-row">
+    <div class="gap-row-head"><span class="list-title">{{ r.topic.subject.name }} · {{ r.topic.name }}</span><span class="badge-soft badge-warn">{{ r.strength }}% strong</span></div>
+    <div class="gap-bar gap-bar-steel"><span style="width:{{ r.strength }}%"></span></div>
+  </div>{% empty %}<div class="empty">No weak topics identified yet. Keep revising from Resources Library.</div>{% endfor %}
+</section>
 </div>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">Latest Feedback &amp; Results</h3><a class="panel-link" href="{% url 'student_report' %}">My Feedback</a></div>
+  {% for s in latest_feedback %}<div class="list-row">
+    <div class="list-main"><div class="list-title"><a href="{% url 'feedback_detail' s.pk %}">{{ s.assessment.title }}</a></div>
+    <div class="list-sub">{{ s.assessment.subject }}{% if s.assessment.is_exam %} · <strong>{{ s.total_final_marks }}/{{ s.assessment.total_marks }} · {{ s.percentage }}%</strong>{% else %} · Homework feedback, no marks{% endif %}</div></div>
+    <a class="btn-ghost btn-sm" href="{% url 'feedback_detail' s.pk %}">{% if s.assessment.is_exam %}View Result{% else %}View Feedback{% endif %}</a>
+  </div>{% empty %}<div class="empty">Feedback appears after your teacher releases it.</div>{% endfor %}
+</section>
+</div>
+<section class="panel">
+  <div class="panel-head"><h3 class="section-title">My Subjects</h3><a class="panel-link" href="{% url 'resources' %}">Study Material</a></div>
+  <div class="table-wrap"><table class="table-x erp-table" data-filter-table>
+    <thead><tr><th>Subject</th><th>Class</th><th>Teacher</th><th>Topics</th><th>Action</th></tr></thead>
+    <tbody>{% for subject in subjects %}<tr>
+      <td><strong>{{ subject.name }}</strong></td><td>{{ subject.classroom }}</td>
+      <td>{{ subject.teacher.display_name|default:subject.teacher.username }}</td>
+      <td>{{ subject.topics.count }}</td>
+      <td class="actions"><a class="btn-ghost btn-sm" href="{% url 'homework_list' %}?subject={{ subject.pk }}">Homework</a>
+      <a class="btn-ghost btn-sm" href="{% url 'resources' %}?subject={{ subject.pk }}">Resources</a></td>
+    </tr>{% empty %}<tr><td colspan="5" class="muted">No subjects assigned yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
 {% endblock %}

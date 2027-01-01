@@ -1,12 +1,18 @@
 from django import forms
 from django.forms import inlineformset_factory
-from .models import Assessment, Doubt, Question, Resource
+from .models import Assessment, Doubt, Question, Resource, Subject, Topic
 
 INPUT = 'form-control'
 SELECT = 'form-select'
 
 
 class AssessmentForm(forms.ModelForm):
+    def __init__(self, *args, subjects=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if subjects is not None:
+            self.fields['subject'].queryset = subjects
+            self.fields['subject'].label_from_instance = lambda s: f'{s.classroom} · {s.name}'
+
     def clean_title(self):
         title = (self.cleaned_data.get('title') or '').strip()
         if len(title) < 3:
@@ -33,14 +39,35 @@ class AssessmentForm(forms.ModelForm):
 
 
 class QuestionForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
+    new_topic = forms.CharField(required=False, max_length=120,
+        label='Or type a new topic / lesson',
+        widget=forms.TextInput(attrs={'class': INPUT,
+            'placeholder': 'Type new topic name (saved in database)'}))
+
+    def __init__(self, *args, subjects=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if subjects is not None:
+            topics = Topic.objects.filter(subject__in=subjects).select_related(
+                'subject__classroom').order_by('subject__classroom__name', 'subject__name', 'order', 'name')
+            self.fields['topic'].queryset = topics
+            groups = {}
+            for t in topics:
+                groups.setdefault(f'{t.subject.classroom} · {t.subject.name}', []).append((t.pk, t.name))
+            self.fields['topic'].choices = [('', 'Choose topic / lesson')] + [
+                (label, choices) for label, choices in groups.items()]
         # Homework has no marks and the field is hidden on that form,
         # so it must never be required. Exams are checked in the view.
         self.fields['max_marks'].required = False
         # No initial value: the model default (0) would make blank extra
         # question forms look "changed" and fail validation.
         self.fields['max_marks'].initial = None
+        self.fields['topic'].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('text') and not cleaned.get('topic') and not (cleaned.get('new_topic') or '').strip():
+            self.add_error('topic', 'Choose a topic or type a new topic name.')
+        return cleaned
 
     def clean_max_marks(self):
         return self.cleaned_data.get('max_marks') or 0
@@ -63,6 +90,31 @@ QuestionFormSet = inlineformset_factory(Assessment, Question, form=QuestionForm,
 
 
 class ResourceForm(forms.ModelForm):
+    def __init__(self, *args, subjects=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['link'].required = False
+        self.fields['file'].required = False
+        self.fields['topic'].required = False
+        self.fields['description'].required = False
+        if subjects is not None:
+            self.fields['subject'].queryset = subjects
+            self.fields['subject'].label_from_instance = lambda s: f'{s.classroom} · {s.name}'
+            topics = Topic.objects.filter(subject__in=subjects).select_related(
+                'subject__classroom').order_by('subject__classroom__name', 'subject__name', 'order', 'name')
+            self.fields['topic'].queryset = topics
+            groups = {}
+            for t in topics:
+                groups.setdefault(f'{t.subject.classroom} · {t.subject.name}', []).append((t.pk, t.name))
+            self.fields['topic'].choices = [('', 'No specific topic')] + [
+                (label, choices) for label, choices in groups.items()]
+
+    def clean(self):
+        cleaned = super().clean()
+        subject, topic = cleaned.get('subject'), cleaned.get('topic')
+        if subject and topic and topic.subject_id != subject.id:
+            self.add_error('topic', 'This topic belongs to a different class/subject. Choose a topic from the selected subject.')
+        return cleaned
+
     def clean_link(self):
         link = (self.cleaned_data.get('link') or '').strip()
         if link and not link.startswith(('http://', 'https://')):
@@ -81,6 +133,28 @@ class ResourceForm(forms.ModelForm):
 
 
 class DoubtForm(forms.ModelForm):
+    def __init__(self, *args, subjects=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['topic'].required = False
+        if subjects is not None:
+            self.fields['subject'].queryset = subjects
+            self.fields['subject'].label_from_instance = lambda s: f'{s.classroom} · {s.name}'
+            topics = Topic.objects.filter(subject__in=subjects).select_related(
+                'subject__classroom').order_by('subject__classroom__name', 'subject__name', 'order', 'name')
+            self.fields['topic'].queryset = topics
+            groups = {}
+            for t in topics:
+                groups.setdefault(f'{t.subject.classroom} · {t.subject.name}', []).append((t.pk, t.name))
+            self.fields['topic'].choices = [('', 'No specific topic')] + [
+                (label, choices) for label, choices in groups.items()]
+
+    def clean(self):
+        cleaned = super().clean()
+        subject, topic = cleaned.get('subject'), cleaned.get('topic')
+        if subject and topic and topic.subject_id != subject.id:
+            self.add_error('topic', 'This topic belongs to a different class/subject.')
+        return cleaned
+
     def clean_question(self):
         question = (self.cleaned_data.get('question') or '').strip()
         if len(question) < 10:
